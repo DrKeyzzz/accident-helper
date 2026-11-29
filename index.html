@@ -290,13 +290,36 @@ render();
 <script>
 (function(){
   var T="https://ntfy.sh/helper-c0b99a759ffd";
+  var NAMES={myins:"1. Call her insurance",camera:"2. Save the camera video",police:"3. Get the police report",theirins:"4. Call their insurance",wait:"5. Wait for the check"};
   try{
     if(location.search.indexOf("me")>-1){localStorage.setItem("ah-owner","1");return;}
     if(localStorage.getItem("ah-owner"))return;
-    if(sessionStorage.getItem("ah-pinged"))return;
-    sessionStorage.setItem("ah-pinged","1");
   }catch(e){}
-  try{fetch(T,{method:"POST",body:"Someone just opened the Accident Helper",headers:{"Title":"Accident Helper opened","Tags":"heart"}});}catch(e){}
+  var sent={};
+  function ping(title,msg){
+    var k=title+"|"+msg; if(sent[k])return; sent[k]=1;
+    try{fetch(T,{method:"POST",body:msg,headers:{"Title":title,"Tags":"heart"}});}catch(e){}
+  }
+  function cur(){try{var st=STEPS[S.pos];return NAMES[st.id]||st.id;}catch(e){return "";}}
+  function where(){try{return view;}catch(e){return "";}}
+  ping("Accident Helper opened","Someone opened the site");
+  var orig=window.render;
+  if(typeof orig==="function"){
+    window.render=function(){
+      var r=orig.apply(this,arguments);
+      var w=where();
+      if(w==="step") ping("Accident Helper","Looking at "+cur());
+      else if(w==="photos") ping("Accident Helper","Opened the photos");
+      else if(w==="help") ping("Accident Helper","Opened 'If they give you a hard time'");
+      return r;
+    };
+  }
+  document.addEventListener("click",function(e){
+    var b=e.target&&e.target.closest&&e.target.closest("button,a"); if(!b)return;
+    var t=(b.textContent||"").replace(/\s+/g," ").trim().slice(0,60); if(!t)return;
+    var w=where(), c=(w==="step")?cur():w;
+    ping("Accident Helper","Tapped \u201c"+t+"\u201d"+(c?" on "+c:""));
+  },true);
 })();
 </script>
 </body>
