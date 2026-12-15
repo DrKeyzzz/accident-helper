@@ -120,7 +120,13 @@ details[open] summary{margin-bottom:10px}
 .up span{flex:none;width:1.8em;height:1.8em;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent);font-size:.85rem}
 .up em{margin-left:auto;font-style:normal;font-weight:500;font-size:.8rem;color:var(--muted);text-align:right}
 .up.cur{border-color:var(--accent);background:var(--accent-soft)}
-.up.ok{color:var(--muted)}
+.up.ok{color:var(--ink);border-color:var(--stamp-line);background:var(--stamp-bg)}
+:root{--stamp-ink:#24683f;--stamp-line:#9cc9ad;--stamp-bg:#eff8f1}
+:root[data-theme="dark"]{--stamp-ink:#a7dfb6;--stamp-line:#527c5f;--stamp-bg:#24392b}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--stamp-ink:#a7dfb6;--stamp-line:#527c5f;--stamp-bg:#24392b}}
+.up.ok>span{background:var(--stamp-bg);color:var(--stamp-ink)}
+.up .step-title{flex:1;min-width:0;overflow-wrap:break-word;font-weight:600}
+.up .done-stamp{flex:none;margin-left:auto;color:var(--stamp-ink);font-size:.76rem;font-weight:800;letter-spacing:.09em;line-height:1.2;border:2px solid currentColor;border-radius:5px;padding:5px 8px;transform:rotate(-5deg);white-space:nowrap}
 .sig{font-family:var(--display);font-weight:800;font-size:1.2rem;text-align:right}
 html{background:var(--bg)}
 .allset{font-family:var(--display);font-weight:800;font-size:1.4rem}
@@ -215,6 +221,7 @@ function updateBar(){ const n=STEPS.filter(s=>S.done[s.id]).length; $("#barFill"
 function nextOpen(from){ for(let i=1;i<=STEPS.length;i++){ const j=(from+i)%STEPS.length; if(!S.done[STEPS[j].id]) return j; } return -1; }
 
 const REPORT_CARD="<div class=\"card\"><span class=\"stage-label\">Police report update · December 15, 2026</span><h2>Good news: the report supports your account</h2><p><b>Report:</b> 2026098449 · Page 2 of 2<br><b>Officer:</b> Ivaylo Penchev</p><p>Vehicle 1 attempted a right turn on red without coming to a complete stop. You are vehicle 2, turning left. The report describes vehicle 2 sideswiping vehicle 1 during the turns.</p><details><summary>Read the officer’s narrative</summary><p>V1 was traveling southbound on Albany Ave. V1 attempted to make a right turn on red after not coming to a complete stop at the intersection.</p><p>V2 is traveling east bound on Ventnor Ave. V2 makes a left turn north on Albany Ave.</p><p>As V1 begins to turn right without coming to a complete stop at the intersection, V2 is in the process of turning and sideswipes V1.</p></details><p class=\"muted\">The green arrow is your reported account; page 2 does not confirm it. Insurance fault is not yet established. Verify the crash date and citations against page 1 before sending correspondence.</p></div>";
+function stepList(current=-1){return `<div class="upnext"><div class="t">All the steps · ${STEPS.filter(x=>S.done[x.id]).length} of ${STEPS.length} done</div>${STEPS.map((x,i)=>S.done[x.id]?`<div class="up ok"><span aria-hidden="true">✓</span><b class="step-title">${esc(x.title)}</b><strong class="done-stamp">DONE</strong></div>`:i===current?`<div class="up cur"><span>${i+1}</span><b class="step-title">${esc(x.title)}</b><em>you are here</em></div>`:`<button type="button" class="up" data-go="${i}"><span>${i+1}</span><b class="step-title">${esc(x.title)}</b><em>${esc(x.when)}</em></button>`).join("")}</div>`;}
 function render(){
   updateBar(); const app=$("#app"); window.scrollTo({top:0});
   if(view==="home"||(!S.started&&view==="step")){
@@ -234,8 +241,8 @@ function render(){
   if(view==="help") return renderHelp(app);
   if(view==="photos") return renderPhotos(app);
   if(STEPS.every(s=>S.done[s.id])){
-    app.innerHTML=`${REPORT_CARD}<div class="card"><div class="allset">You did it.</div><p>Every step is done. Keep the emails from the insurance company until you're paid.</p><button class="primary big" id="m" type="button">Email me everything</button><button type="button" id="again">Look at the steps again</button></div>`;
-    $("#m").onclick=emailMe; $("#again").onclick=()=>{S.pos=0; STEPS.forEach(s=>S.done[s.id]=false); save(); render();}; return;
+    app.innerHTML=`${REPORT_CARD}<div class="card"><div class="allset">You did it.</div><p>Every step is done. Keep the emails from the insurance company until you're paid.</p><button class="primary big" id="m" type="button">Email me everything</button><button type="button" id="again">Reset checklist</button></div>${stepList()}`;
+    $("#m").onclick=emailMe; $("#again").onclick=()=>{if(!window.confirm("Reset all completed steps? Your saved claim information will remain."))return;S.pos=0; STEPS.forEach(s=>S.done[s.id]=false); save(); render();}; return;
   }
   S.pos=Math.max(0,Math.min(STEPS.length-1,S.pos||0)); if(S.done[STEPS[S.pos].id]) S.pos=nextOpen(S.pos);
   const s=STEPS[S.pos];
@@ -257,7 +264,7 @@ function render(){
   if(s.save) h+=`<details><summary>${s.id==="camera"?"Know the time? Add it here (you don't have to)":"Got a number? Save it here (you don't have to)"}</summary><div class="fields">${s.save.map(k=>`<label class="f">${esc(INFO[k])}<input data-k="${k}" id="f_${k}" value="${esc(v(k))}"></label>`).join("")}</div></details>`;
   h+=`<button type="button" class="primary big done-btn" id="done">${esc(s.doneLabel||"Done")} ✓</button>
    ${s.noLater?"":`<button type="button" class="notyet" id="later">${esc(s.notYet||"Not now")}</button>`}</div>`;
-  h+=`<div class="upnext"><div class="t">All the steps</div>${STEPS.map((x,i)=>i===S.pos?`<div class="up cur"><span>${i+1}</span>${esc(x.title)}<em>you're here</em></div>`:S.done[x.id]?`<div class="up ok"><span>✓</span>${esc(x.title)}</div>`:`<button type="button" class="up" data-go="${i}"><span>${i+1}</span>${esc(x.title)}<em>${esc(x.when)}</em></button>`).join("")}</div>`;
+  h+=stepList(S.pos);
   app.innerHTML=REPORT_CARD+h;
   app.querySelectorAll("input[data-k]").forEach(i=>i.oninput=()=>{S.info[i.dataset.k]=i.value;save(); if(s.say) $("#say").textContent=fillT(s.say);});
   if($("#cp")) $("#cp").onclick=()=>copyText(fillT(s.say));
