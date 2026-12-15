@@ -139,11 +139,11 @@ html{background:var(--bg)}
 <script>
 const KEY="accident-helper-v3";
 const INFO={crashTime:"About what time was the accident?",myClaim:"My claim number (my insurance)",policeReport:"Police report number",otherInsurer:"Other driver's insurance company",otherInsPhone:"Their claims phone number",otherClaim:"Claim number (their insurance)",adjName:"Adjuster's name",adjPhone:"Adjuster's phone",adjEmail:"Adjuster's email",myEmail:"My email"};
-const FACTS={date:"November 22, 2026",place:"Ventnor Avenue and Black Horse Pike (Albany Avenue) in Atlantic City",car:"white 2011 Ford Fiesta",other:"gray Chevrolet Colorado pickup"};
+const FACTS={date:"November 20, 2026",place:"Ventnor Avenue and Black Horse Pike (Albany Avenue) in Atlantic City",car:"white 2011 Ford Fiesta",other:"gray Chevrolet Colorado pickup"};
 let S={done:{},info:{},pos:0,started:false};
 try{const r=localStorage.getItem(KEY); if(r) S=Object.assign(S,JSON.parse(r));}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
-const v=k=>(S.info[k]||"").trim();
+const v=k=>(S.info[k]||(k==="policeReport"?"2026098449":"")).trim();
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fillT=t=>t.replace(/\[\[(.*?)\]\]/g,(m,seg)=>[...seg.matchAll(/\{(\w+)\}/g)].some(x=>!FACTS[x[1]]&&!v(x[1]))?"":seg).replace(/\{(\w+)\}/g,(m,k)=>FACTS[k]||v(k)||"");
@@ -159,38 +159,39 @@ const STEPS=[
   say:"Hi, I was in a car accident on {date} at {place}. I'm okay. Another driver hit the driver's side of my car while I was turning left on a green arrow.\n\nCan you note it on my policy and give me a claim or reference number?",
   why:"It's a quick call that keeps your policy in good standing. Your own insurance won't pay for your car, so the money comes from the other driver's insurance in step 4.",
   save:["myClaim"]},
- {id:"camera", when:"Monday morning · 1 phone call", title:"Save the camera video",
-  list:["There's a city camera at that corner. The video can prove what happened, but the city erases it after a while.","Call Atlantic City Police first thing Monday (they open at 8) and ask for Records. Or I can make this call for you. Just ask me.","Say this:"],
+ {id:"camera", when:"As soon as possible", title:"Save the camera video",
+  list:["There's a city camera at that corner. The video can prove what happened, but the city erases it after a while.","Call Atlantic City Police Records and ask whether footage was preserved or is still available.","Say this:"],
   say:"Hi, I was in a car accident on {date}[[ at about {crashTime}]] at {place}. There's a city camera there. Can you please save that video so it isn't erased? And how do I request a copy?",
   call:["Atlantic City Police","6093476426","609-347-6426"],
-  mail:{subject:"Please save traffic camera video, crash on November 22, 2026",
+  mail:{subject:"Please preserve traffic camera video for my crash",
    body:"Hello,\n\nI was the driver of a {car} in a crash on {date}[[ at about {crashTime}]] at {place}. A {other} was also involved, and an officer came to the scene.\n\nPlease preserve all city camera video of this intersection from around the time of the crash, so it is not recorded over. I am also requesting a copy of that video under the Open Public Records Act, and a copy of the crash report when it is ready.\n\nThank you"},
   extra:"After you call, send this email the way they tell you, so there's a record that you asked.",
   why:"If the video shows the truck turned into you on your green arrow, it can settle the whole claim. It may only be kept a short time, so this one can't wait.",
   save:["crashTime"]},
- {id:"police", when:"In about 1 to 2 weeks", title:"Get the police report",
-  list:["The report has the other driver's insurance on it. It takes about 1 to 2 weeks.","Call Atlantic City Police and ask (or I can call for you):"],
-  say:"Hi, I was in a car accident on {date} at {place}. Is my crash report ready, and how do I get a copy?",
+ {id:"police", when:"Page 2 received", title:"Get the complete police report",
+  list:["Page 2 has arrived. The officer says vehicle 1 attempted a right turn on red without coming to a complete stop.","Get page 1 to verify the crash date, insurance information, vehicle numbers and any citations.","Call Atlantic City Police and ask:"],
+  say:"Hi, I was in a car accident on {date} at {place}. I have page 2 of my crash report, number {policeReport}. How can I obtain page 1 and a complete copy?",
   call:["Atlantic City Police","6093476426","609-347-6426"],
   extra:"Or pick it up in person: Public Safety Building, 2715 Atlantic Ave. Monday to Friday, 8:00 to 3:30. Bring your ID. There is a small fee.",
   link:["Or get it online","https://www.acnj.gov/forms"],
-  why:"You need this to find the other driver's insurance. Everything after this depends on it.",
+  why:"The report supports your account. Page 1 may contain further evidence and insurance information. The insurer still needs to decide liability.",
   save:["policeReport"], notYet:"Not ready yet"},
  {id:"theirins", when:"After you have the report", title:"Call the other driver's insurance",
   list:["Look on the police report for the other driver's insurance company.","You don't have to do this one alone. I can find their number and help you, or even make the call for you. Just ask me.","If I call for you, you only need to be on the line for a moment to say: \"I give David permission to talk about my claim.\"","If you'd rather call yourself, here's what to say:"],
-  say:"Hi, I want to open a property damage claim. Your driver hit my car on {date} at {place}. They were driving a {other}. My car is a {car}.[[ The police report number is {policeReport}.]]\n\nCan you give me a claim number and the adjuster's name?",
+  say:"Hi, I want to open a property damage claim. Your driver hit my car on {date} at {place}. They were driving a {other}. My car is a {car}. I was vehicle 2. The police report says vehicle 1 attempted a right turn on red without coming to a complete stop.[[ The police report number is {policeReport}.]]\n\nCan you give me a claim number and the adjuster's name?",
   why:"This is the claim that can pay to fix your car.",
   save:["otherInsurer","otherInsPhone","otherClaim","adjName","adjPhone","adjEmail"], callKey:"otherInsPhone"},
- {id:"wait", when:"Over the next few weeks", title:"Now just wait for their call",
-  list:["Leave the car as it is until they've seen it. When they ask to inspect it, just say yes.","When they make an offer, ask for it by email. Before you agree, tap Email me and send it to me so I can look it over."],
+ {"id":"reportfollowup","when":"Next · Send the report","title":"Send the report and request a decision","list":["Attach page 2 of the police report to an email to the other driver's adjuster. Send page 1 when you get it.","Request a written liability decision and an inspection date.","Ask whether rental or loss-of-use expenses are reimbursable. Keep receipts."],"say":"Hi, I'm following up on my property damage claim[[ ({otherClaim})]]. My police report number is {policeReport}. I am vehicle 2. The police report states that vehicle 1 attempted to turn right on red without coming to a complete stop. I reported having a green left-turn arrow. Please review the report, confirm your liability decision in writing, and arrange an inspection.","mail":{"subject":"Police report and liability decision requested","body":"Hello,\n\nI'm following up on my property damage claim[[ ({otherClaim})]]. My police report number is {policeReport}. I am vehicle 2. Page 2 states that vehicle 1 attempted to turn right on red without coming to a complete stop. I reported having a green left-turn arrow.\n\nPlease review the attached report, provide your written liability determination, explain any percentage of fault assigned to me, and arrange an inspection. Please also advise whether rental or loss-of-use expenses are reimbursable.\n\nThank you"},"extra":"Attach your report before sending the email. The site does not attach it automatically.","why":"This is strong supporting evidence, but liability and payment are not guaranteed.","save":["policeReport","otherClaim","adjName","adjPhone","adjEmail"],"callKey":"adjPhone"},
+ {id:"wait", when:"Until resolved", title:"Follow up and review the offer",
+  list:["Preserve the damage and coordinate an inspection before repair or disposal. If the car must be moved, document its condition and notify the adjuster.","Follow up for the written liability decision and inspection date. Keep towing, storage and transportation receipts.","If the car is totaled, request the valuation report.","When they make an offer, ask for it by email. Before you agree, tap Email me and send it to me so I can look it over."],
   why:"That's it. You've done the hard part.",
   mailMe:true, doneLabel:"Got it", noLater:true}
 ];
 const HELP=[
  {t:"They said no", first:true,
   d:"Insurance companies often get it wrong the first time. You don't have to argue. Just say this, then send the email below with your photos (tap Photos to get them).",
-  phone:"I don't agree. I had a green arrow, and your driver turned right on red into my car. Please send me your decision in writing, and I'd like a supervisor to review it.",
-  body:"Hello,\n\nI disagree with the decision on my claim[[ ({otherClaim})]]. I had a green left turn arrow, and your driver turned right on red into the side of my car. My photos are attached. Please have a supervisor review it and send me the result in writing.\n\nThank you",
+  phone:"I disagree. The police report states that vehicle 1 attempted a right turn on red without coming to a complete stop. I was vehicle 2 and reported having a green arrow. Please send your decision and reasons in writing and have a supervisor review it.",
+  body:"Hello,\n\nI disagree with the decision on my claim[[ ({otherClaim})]]. I was vehicle 2 and reported having a green left-turn arrow. Page 2 of the police report states that vehicle 1 attempted a right turn on red without coming to a complete stop. My report and photos are attached. Please have a supervisor review the evidence and explain any fault assigned to me in writing.\n\nThank you",
   after:"You can take the other driver to small claims court for up to $5,000. No lawyer needed, and the fee is small. His insurance has to show up and defend him, so many settle once you file. Let's talk it over first.",
   link:["How small claims works (NJ Courts)","https://www.njcourts.gov/self-help/small-claims-court"]},
  {t:"They're not calling me back", d:"Wait 3 days, then send this. If 2 weeks go by, ask for a supervisor.",
@@ -213,14 +214,16 @@ let view="step";
 function updateBar(){ const n=STEPS.filter(s=>S.done[s.id]).length; $("#barFill").style.width=(n/STEPS.length*100)+"%"; }
 function nextOpen(from){ for(let i=1;i<=STEPS.length;i++){ const j=(from+i)%STEPS.length; if(!S.done[STEPS[j].id]) return j; } return -1; }
 
+const REPORT_CARD="<div class=\"card\"><span class=\"stage-label\">Police report update · December 15, 2026</span><h2>Good news: the report supports your account</h2><p><b>Report:</b> 2026098449 · Page 2 of 2<br><b>Officer:</b> Ivaylo Penchev</p><p>Vehicle 1 attempted a right turn on red without coming to a complete stop. You are vehicle 2, turning left. The report describes vehicle 2 sideswiping vehicle 1 during the turns.</p><details><summary>Read the officer’s narrative</summary><p>V1 was traveling southbound on Albany Ave. V1 attempted to make a right turn on red after not coming to a complete stop at the intersection.</p><p>V2 is traveling east bound on Ventnor Ave. V2 makes a left turn north on Albany Ave.</p><p>As V1 begins to turn right without coming to a complete stop at the intersection, V2 is in the process of turning and sideswipes V1.</p></details><p class=\"muted\">The green arrow is your reported account; page 2 does not confirm it. Insurance fault is not yet established. Verify the crash date and citations against page 1 before sending correspondence.</p></div>";
 function render(){
   updateBar(); const app=$("#app"); window.scrollTo({top:0});
-  if(!S.started||view==="home"){
+  if(view==="home"||(!S.started&&view==="step")){
     app.innerHTML=`<div class="card heart"><h1>You're safe. You're okay.</h1>
     <p>That's the only thing that really matters today.</p>
     <p>A car can be fixed or replaced. You can't. Everyone who loves you is just glad you walked away from it.</p>
     <p>Take a breath. You don't have to figure this all out today, and you don't have to do it alone. I'm here to help.</p>
     <p class="sig">David</p></div>
+    ${REPORT_CARD}
     <div class="hook">When you're ready: if you do this right, the other driver's insurance could pay to fix your car, even if it's only part of the cost.</div>
     <div class="card">
     <p>This shows you one step at a time. Most steps are one phone call, and the words are written for you.</p>
@@ -231,7 +234,7 @@ function render(){
   if(view==="help") return renderHelp(app);
   if(view==="photos") return renderPhotos(app);
   if(STEPS.every(s=>S.done[s.id])){
-    app.innerHTML=`<div class="card"><div class="allset">You did it.</div><p>Every step is done. Keep the emails from the insurance company until you're paid.</p><button class="primary big" id="m" type="button">Email me everything</button><button type="button" id="again">Look at the steps again</button></div>`;
+    app.innerHTML=`${REPORT_CARD}<div class="card"><div class="allset">You did it.</div><p>Every step is done. Keep the emails from the insurance company until you're paid.</p><button class="primary big" id="m" type="button">Email me everything</button><button type="button" id="again">Look at the steps again</button></div>`;
     $("#m").onclick=emailMe; $("#again").onclick=()=>{S.pos=0; STEPS.forEach(s=>S.done[s.id]=false); save(); render();}; return;
   }
   S.pos=Math.max(0,Math.min(STEPS.length-1,S.pos||0)); if(S.done[STEPS[S.pos].id]) S.pos=nextOpen(S.pos);
@@ -255,11 +258,11 @@ function render(){
   h+=`<button type="button" class="primary big done-btn" id="done">${esc(s.doneLabel||"Done")} ✓</button>
    ${s.noLater?"":`<button type="button" class="notyet" id="later">${esc(s.notYet||"Not now")}</button>`}</div>`;
   h+=`<div class="upnext"><div class="t">All the steps</div>${STEPS.map((x,i)=>i===S.pos?`<div class="up cur"><span>${i+1}</span>${esc(x.title)}<em>you're here</em></div>`:S.done[x.id]?`<div class="up ok"><span>✓</span>${esc(x.title)}</div>`:`<button type="button" class="up" data-go="${i}"><span>${i+1}</span>${esc(x.title)}<em>${esc(x.when)}</em></button>`).join("")}</div>`;
-  app.innerHTML=h;
+  app.innerHTML=REPORT_CARD+h;
   app.querySelectorAll("input[data-k]").forEach(i=>i.oninput=()=>{S.info[i.dataset.k]=i.value;save(); if(s.say) $("#say").textContent=fillT(s.say);});
   if($("#cp")) $("#cp").onclick=()=>copyText(fillT(s.say));
   if($("#mm")) $("#mm").onclick=emailMe;
-  if($("#mailBtn")) $("#mailBtn").onclick=()=>go(mailto("",s.mail.subject,fillT(s.mail.body)));
+  if($("#mailBtn")) $("#mailBtn").onclick=()=>go(mailto(s.id==="reportfollowup"?v("adjEmail"):"",s.mail.subject,fillT(s.mail.body)));
   $("#done").onclick=()=>{S.done[s.id]=true; toast("Nice. One less thing."); const n=nextOpen(S.pos); if(n>=0) S.pos=n; save(); setTimeout(render,500);};
   if($("#later")) $("#later").onclick=()=>{toast("That's okay. Here's what's coming up."); const u=$(".upnext"); if(u) u.scrollIntoView({behavior:"smooth",block:"center"});};
   app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{S.pos=+b.dataset.go;save();render();});
@@ -290,7 +293,7 @@ render();
 <script>
 (function(){
   var T="https://ntfy.sh/helper-c0b99a759ffd";
-  var NAMES={myins:"1. Call her insurance",camera:"2. Save the camera video",police:"3. Get the police report",theirins:"4. Call their insurance",wait:"5. Wait for the check"};
+  var NAMES={myins:"1. Call her insurance",camera:"2. Save the camera video",police:"3. Get the police report",theirins:"4. Call their insurance",reportfollowup:"5. Send report and request decision",wait:"6. Follow up and review the offer"};
   try{
     if(location.search.indexOf("me")>-1){localStorage.setItem("ah-owner","1");return;}
     if(localStorage.getItem("ah-owner"))return;
