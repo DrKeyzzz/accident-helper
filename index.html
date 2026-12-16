@@ -144,13 +144,14 @@ html{background:var(--bg)}
 <div class="toast" id="toast" hidden></div>
 <script>
 const KEY="accident-helper-v3";
-const INFO={crashTime:"About what time was the accident?",myClaim:"My claim number (my insurance)",policeReport:"Police report number",otherInsurer:"Other driver's insurance company",otherInsPhone:"Their claims phone number",otherClaim:"Claim number (their insurance)",adjName:"Adjuster's name",adjPhone:"Adjuster's phone",adjEmail:"Adjuster's email",myEmail:"My email",trackerUrl:"Private PDA tracker link",appraisalDate:"Appraisal date",rentalEnd:"Authorized rental end date",rentalLimit:"Rental daily limit",offerAmount:"Settlement offer",paymentAmount:"Payment received"};
+const INFO={crashTime:"About what time was the accident?",myClaim:"My claim number (my insurance)",policeReport:"Police report number",otherInsurer:"Other driver's insurance company",otherInsPhone:"Their claims phone number",otherClaim:"Claim number (their insurance)",adjName:"Adjuster's name",adjPhone:"Adjuster's phone",adjEmail:"Adjuster's email",myEmail:"My email",assignment:"Alacrity Solutions assignment number",trackerUrl:"Private PDA tracker link",appraisalDate:"Appraisal date",rentalEnd:"Authorized rental end date",rentalLimit:"Rental daily limit",offerAmount:"Settlement offer",paymentAmount:"Payment received"};
 const FACTS={date:"November 20, 2026",place:"Ventnor Avenue and Black Horse Pike (Albany Avenue) in Atlantic City",car:"white 2011 Ford Fiesta",other:"gray Chevrolet Colorado pickup"};
 let S={done:{},info:{},pos:0,started:false};
 try{const r=localStorage.getItem(KEY); if(r) S=Object.assign(S,JSON.parse(r));}catch(e){}
 if(!S.claimUpdateDec16){S.done={...S.done,reportpage2:true,theirins:true,rentalapproved:true};S.pos=3;S.started=true;S.claimUpdateDec16=true;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+if(!S.pdaUpdateDec16){S.done={...S.done,pdasubmitted:true,pdaassigned:true,appraisal:false};S.info={...S.info,otherClaim:"000531-116042-AD-01",assignment:"523-612-0028"};S.pos=5;S.started=true;S.pdaUpdateDec16=true;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
-const v=k=>(S.info[k]||(k==="policeReport"?"2026098449":"")).trim();
+const v=k=>(S.info[k]||({policeReport:"2026098449",otherClaim:"000531-116042-AD-01",assignment:"523-612-0028"}[k]||"")).trim();
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fillT=t=>t.replace(/\[\[(.*?)\]\]/g,(m,seg)=>[...seg.matchAll(/\{(\w+)\}/g)].some(x=>!FACTS[x[1]]&&!v(x[1]))?"":seg).replace(/\{(\w+)\}/g,(m,k)=>FACTS[k]||v(k)||"");
@@ -197,17 +198,36 @@ const STEPS=[
     "why": "Keep the authorization and rental agreement."
   },
   {
-    "id": "appraisal",
-    "when": "IN PROGRESS",
-    "title": "Get the appraisal completed",
+    "id": "pdasubmitted",
+    "when": "Dec 16 · confirmed by PDA",
+    "title": "Appraisal claim submitted",
     "list": [
-      "The insurer has sent or is arranging an appraiser. Confirm appointment and completion.",
-      "Make sure the appraiser can access the car. Keep damage photos and do not authorize repairs or disposal before inspection.",
-      "Open the PDA tracker using the link you received. You can save that link privately below."
+      "Alacrity Solutions received the appraisal assignment on December 16, 2026."
+    ],
+    "why": "The appraisal request is registered."
+  },
+  {
+    "id": "pdaassigned",
+    "when": "Dec 16 · confirmed by PDA",
+    "title": "Appraiser assigned",
+    "list": [
+      "PDA confirms an appraiser has been assigned."
+    ],
+    "why": "The next milestone is the damage inspection appointment."
+  },
+  {
+    "id": "appraisal",
+    "when": "NEXT · appointment pending",
+    "title": "Schedule and complete damage inspection",
+    "list": [
+      "PDA confirms the appraiser is assigned. The damage inspection appointment is not yet confirmed.",
+      "Confirm the date and time, and make sure the appraiser can access the car.",
+      "Check the PDA tracker for appraiser on the way, appraiser on-site, inspection complete and estimate returned to the claim representative. Do not mark this step done until the estimate has been returned."
     ],
     "say": "Hi, can you confirm when the appraisal will take place or whether it has been completed? When will I receive the written estimate and repair or total-loss decision?",
     "why": "An appraisal is not yet a final settlement. Get the written result.",
     "save": [
+      "assignment",
       "appraisalDate",
       "otherClaim",
       "adjName",
@@ -372,7 +392,7 @@ function updateBar(){ const n=STEPS.filter(s=>S.done[s.id]).length; $("#barFill"
 function nextOpen(from){ for(let i=1;i<=STEPS.length;i++){ const j=(from+i)%STEPS.length; if(!S.done[STEPS[j].id]) return j; } return -1; }
 
 const REPORT_CARD="<div class=\"card\"><span class=\"stage-label\">Police report update · December 15, 2026</span><h2>Good news: the report supports your account</h2><p><b>Report:</b> 2026098449 · Page 2 of 2<br><b>Officer:</b> Ivaylo Penchev</p><p>Vehicle 1 attempted a right turn on red without coming to a complete stop. You are vehicle 2, turning left. The report describes vehicle 2 sideswiping vehicle 1 during the turns.</p><details><summary>Read the officer’s narrative</summary><p>V1 was traveling southbound on Albany Ave. V1 attempted to make a right turn on red after not coming to a complete stop at the intersection.</p><p>V2 is traveling east bound on Ventnor Ave. V2 makes a left turn north on Albany Ave.</p><p>As V1 begins to turn right without coming to a complete stop at the intersection, V2 is in the process of turning and sideswipes V1.</p></details><p class=\"muted\">The green arrow is your reported account; page 2 does not confirm it. Insurance fault is not yet established. Verify the crash date and citations against page 1 before sending correspondence.</p></div>";
-const CLAIM_CARD=`<div class="card"><span class="stage-label">Claim update · December 16, 2026</span><h2>Great progress!</h2><p>The other insurer is handling your claim. Rental coverage is approved and an appraisal has been sent or is being arranged.</p><p><b>Next:</b> confirm the appraisal is complete, get the written estimate, and review the repair or total-loss decision.</p><p class="muted">Final liability, appraisal completion, settlement and payment are not yet confirmed.</p></div>`;
+const CLAIM_CARD=`<div class="card"><span class="stage-label">Claim update · December 16, 2026</span><h2>Great progress!</h2><p>Rental coverage is approved. PDA confirms the appraisal claim was submitted December 16 and an appraiser is assigned.</p><p><b>Next:</b> schedule the damage inspection, then get the written estimate and repair or total-loss decision.</p><p class="muted">The inspection appointment, final liability, appraisal completion, settlement and payment are not yet confirmed.</p></div>`;
 function stepList(current=-1){return `<div class="upnext"><div class="t">All the steps · ${STEPS.filter(x=>S.done[x.id]).length} of ${STEPS.length} done</div>${STEPS.map((x,i)=>S.done[x.id]?`<div class="up ok"><span aria-hidden="true">✓</span><b class="step-title">${esc(x.title)}</b><strong class="done-stamp">DONE</strong></div>`:i===current?`<div class="up cur"><span>${i+1}</span><b class="step-title">${esc(x.title)}</b><em>${x.id==="appraisal"?"IN PROGRESS":"you are here"}</em></div>`:`<button type="button" class="up" data-go="${i}"><span>${i+1}</span><b class="step-title">${esc(x.title)}</b><em>${esc(x.when)}</em></button>`).join("")}</div>`;}
 function render(){
   updateBar(); const app=$("#app"); window.scrollTo({top:0});
@@ -395,7 +415,7 @@ function render(){
   if(view==="photos") return renderPhotos(app);
   if(STEPS.every(s=>S.done[s.id])){
     app.innerHTML=`${REPORT_CARD}<div class="card"><div class="allset">You did it.</div><p>Every step is done. Keep the emails from the insurance company until you're paid.</p><button class="primary big" id="m" type="button">Email me everything</button><button type="button" id="again">Reset checklist</button></div>${stepList()}`;
-    $("#m").onclick=emailMe; $("#again").onclick=()=>{if(!window.confirm("Reset all completed steps? Your saved claim information will remain."))return;S.pos=0; STEPS.forEach(s=>S.done[s.id]=["reportpage2","theirins","rentalapproved"].includes(s.id)); save(); render();}; return;
+    $("#m").onclick=emailMe; $("#again").onclick=()=>{if(!window.confirm("Reset all completed steps? Your saved claim information will remain."))return;S.pos=0; STEPS.forEach(s=>S.done[s.id]=["reportpage2","theirins","rentalapproved","pdasubmitted","pdaassigned"].includes(s.id)); save(); render();}; return;
   }
   S.pos=Math.max(0,Math.min(STEPS.length-1,S.pos||0)); if(S.done[STEPS[S.pos].id]) S.pos=nextOpen(S.pos);
   const s=STEPS[S.pos];
@@ -411,7 +431,7 @@ function render(){
   if(s.mail) h+=`<button type="button" class="primary" id="mailBtn">Open the email, ready to send</button>`;
   if(s.say) h+=`<button type="button" id="cp">Copy the words</button>`;
   h+=`</div>`;
-  if(s.id==="appraisal"){h+=`<div class="fields"><label class="f">Your private PDA tracker link<input id="trackerLink" type="url" value="${esc(v("trackerUrl"))}" placeholder="Paste the link from PDA"></label><button type="button" id="openTracker">Open my appraisal tracker</button></div><p class="muted">This link stays in your browser. Do not share it publicly.</p>`;}
+  if(s.id==="appraisal"){h+=`<div class="why"><b>Alacrity Solutions · PDA status as of Dec 16</b>Assignment: ${esc(v("assignment"))}<br>Claim: ${esc(v("otherClaim"))}<br>✓ New Claim Submitted (12/16/2026)<br>✓ Appraiser Assigned<br>○ Damage Inspection Appointment<br>○ Appraiser on the way<br>○ Appraiser on-site<br>○ Inspection Complete, Finishing Paperwork<br>○ Completed estimate documents returned to claim representative</div><div class="fields"><label class="f">Your private PDA tracker link<input id="trackerLink" type="url" value="${esc(v("trackerUrl"))}" placeholder="Paste the link from PDA"></label><button type="button" id="openTracker">Open my appraisal tracker</button></div><p class="muted">This link stays in your browser. Do not share it publicly.</p>`;}
   if(s.extra) h+=`<p class="muted">${esc(s.extra)}</p>`;
   if(s.link) h+=`<p><a href="${s.link[1]}" target="_blank" rel="noopener">${esc(s.link[0])}</a> <span class="muted">(Online Forms, then Accident Reports)</span></p>`;
   h+=`<div class="why"><b>Why</b>${esc(s.why)}</div>`;
