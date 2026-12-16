@@ -144,10 +144,11 @@ html{background:var(--bg)}
 <div class="toast" id="toast" hidden></div>
 <script>
 const KEY="accident-helper-v3";
-const INFO={crashTime:"About what time was the accident?",myClaim:"My claim number (my insurance)",policeReport:"Police report number",otherInsurer:"Other driver's insurance company",otherInsPhone:"Their claims phone number",otherClaim:"Claim number (their insurance)",adjName:"Adjuster's name",adjPhone:"Adjuster's phone",adjEmail:"Adjuster's email",myEmail:"My email"};
+const INFO={crashTime:"About what time was the accident?",myClaim:"My claim number (my insurance)",policeReport:"Police report number",otherInsurer:"Other driver's insurance company",otherInsPhone:"Their claims phone number",otherClaim:"Claim number (their insurance)",adjName:"Adjuster's name",adjPhone:"Adjuster's phone",adjEmail:"Adjuster's email",myEmail:"My email",trackerUrl:"Private PDA tracker link",appraisalDate:"Appraisal date",rentalEnd:"Authorized rental end date",rentalLimit:"Rental daily limit",offerAmount:"Settlement offer",paymentAmount:"Payment received"};
 const FACTS={date:"November 20, 2026",place:"Ventnor Avenue and Black Horse Pike (Albany Avenue) in Atlantic City",car:"white 2011 Ford Fiesta",other:"gray Chevrolet Colorado pickup"};
 let S={done:{},info:{},pos:0,started:false};
 try{const r=localStorage.getItem(KEY); if(r) S=Object.assign(S,JSON.parse(r));}catch(e){}
+if(!S.claimUpdateDec16){S.done={...S.done,reportpage2:true,theirins:true,rentalapproved:true};S.pos=3;S.started=true;S.claimUpdateDec16=true;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 const v=k=>(S.info[k]||(k==="policeReport"?"2026098449":"")).trim();
 const $=s=>document.querySelector(s);
@@ -160,38 +161,188 @@ function copyText(x){const ok=()=>toast("Copied");try{navigator.clipboard.writeT
 
 /* Five steps, in the order they really happen. Nothing to fill in unless she wants to. */
 const STEPS=[
- {id:"myins", when:"Today · 1 phone call", title:"Call your insurance",
-  list:["Find your insurance card or app. The phone number is on it.","Call and read this:"],
-  say:"Hi, I need to report an accident on {date} at {place}. I was vehicle 2, turning left. I had a green left-turn arrow. The police report says vehicle 1 attempted to turn right on red without coming to a complete stop. My police report number is {policeReport}.\n\nPlease record the accident, give me a claim or reference number, and explain what coverage or assistance I have. Where should I send the police report?",
-  why:"Notify your insurer promptly, even if you plan to pursue the other driver's insurance. Ask what your policy covers instead of assuming you have no collision or rental coverage.",
-  save:["myClaim"]},
- {id:"camera", when:"As soon as possible", title:"Save the camera video",
-  list:["There's a city camera at that corner. The video can prove what happened, but the city erases it after a while.","Call Atlantic City Police Records and ask whether footage was preserved or is still available.","Say this:"],
-  say:"Hi, I was in a car accident on {date}[[ at about {crashTime}]] at {place}. There's a city camera there. Can you please save that video so it isn't erased? And how do I request a copy?",
-  call:["Atlantic City Police","6093476426","609-347-6426"],
-  mail:{subject:"Please preserve traffic camera video for my crash",
-   body:"Hello,\n\nI was the driver of a {car} in a crash on {date}[[ at about {crashTime}]] at {place}. A {other} was also involved, and an officer came to the scene.\n\nPlease preserve all city camera video of this intersection from around the time of the crash, so it is not recorded over. I am also requesting a copy of that video under the Open Public Records Act, and a copy of the crash report when it is ready.\n\nThank you"},
-  extra:"After you call, send this email the way they tell you, so there's a record that you asked.",
-  why:"If the video shows the truck turned into you on your green arrow, it can settle the whole claim. It may only be kept a short time, so this one can't wait.",
-  save:["crashTime"]},
- {id:"police", when:"Page 2 received", title:"Get the complete police report",
-  list:["Page 2 has arrived. The officer says vehicle 1 attempted a right turn on red without coming to a complete stop.","Get page 1 to verify the crash date, insurance information, vehicle numbers and any citations.","Call Atlantic City Police and ask:"],
-  say:"Hi, I was in a car accident on {date} at {place}. I have page 2 of my crash report, number {policeReport}. How can I obtain page 1 and a complete copy?",
-  call:["Atlantic City Police","6093476426","609-347-6426"],
-  extra:"Or pick it up in person: Public Safety Building, 2715 Atlantic Ave. Monday to Friday, 8:00 to 3:30. Bring your ID. There is a small fee.",
-  link:["Or get it online","https://www.acnj.gov/forms"],
-  why:"The report supports your account. Page 1 may contain further evidence and insurance information. The insurer still needs to decide liability.",
-  save:["policeReport"], notYet:"Not ready yet"},
- {id:"theirins", when:"After you have the report", title:"Call the other driver's insurance",
-  list:["Look on the police report for the other driver's insurance company.","You don't have to do this one alone. I can find their number and help you, or even make the call for you. Just ask me.","If I call for you, you only need to be on the line for a moment to say: \"I give David permission to talk about my claim.\"","If you'd rather call yourself, here's what to say:"],
-  say:"Hi, I want to open a property damage claim. Your driver hit my car on {date} at {place}. They were driving a {other}. My car is a {car}. I was vehicle 2. The police report says vehicle 1 attempted a right turn on red without coming to a complete stop.[[ The police report number is {policeReport}.]]\n\nPlease give me a claim number, the adjuster's name and email, and tell me where to send the police report. When can you inspect my car? Please also tell me how to request rental or loss-of-use reimbursement.",
-  why:"This is the claim that can pay to fix your car.",
-  save:["otherInsurer","otherInsPhone","otherClaim","adjName","adjPhone","adjEmail"], callKey:"otherInsPhone"},
- {"id":"reportfollowup","when":"Next · Send the report","title":"Send the report and request a decision","list":["Attach page 2 of the police report to an email to the other driver's adjuster. Send page 1 when you get it.","Request a written liability decision and an inspection date.","Ask whether rental or loss-of-use expenses are reimbursable. Keep receipts."],"say":"Hi, I'm following up on my property damage claim[[ ({otherClaim})]]. My police report number is {policeReport}. I am vehicle 2. The police report states that vehicle 1 attempted to turn right on red without coming to a complete stop. I reported having a green left-turn arrow. Please review the report, confirm your liability decision in writing, and arrange an inspection.","mail":{"subject":"Police report and liability decision requested","body":"Hello,\n\nI'm following up on my property damage claim[[ ({otherClaim})]]. My police report number is {policeReport}. I am vehicle 2. Page 2 states that vehicle 1 attempted to turn right on red without coming to a complete stop. I reported having a green left-turn arrow.\n\nPlease review the attached report, provide your written liability determination, explain any percentage of fault assigned to me, and arrange an inspection. Please also advise whether rental or loss-of-use expenses are reimbursable.\n\nThank you"},"extra":"Attach your report before sending the email. The site does not attach it automatically.","why":"This is strong supporting evidence, but liability and payment are not guaranteed.","save":["policeReport","otherClaim","adjName","adjPhone","adjEmail"],"callKey":"adjPhone"},
- {id:"wait", when:"Until resolved", title:"Follow up and review the offer",
-  list:["Preserve the damage and coordinate an inspection before repair or disposal. If the car must be moved, document its condition and notify the adjuster.","Follow up for the written liability decision and inspection date. Keep towing, storage and transportation receipts.","If the car is totaled, request the valuation report.","When they make an offer, ask for it by email. Before you agree, tap Email me and send it to me so I can look it over."],
-  why:"That's it. You've done the hard part.",
-  mailMe:true, doneLabel:"Got it", noLater:true}
+  {
+    "id": "reportpage2",
+    "when": "Received Dec 15",
+    "title": "Receive police report page 2",
+    "list": [
+      "Page 2 received; report 2026098449."
+    ],
+    "why": "The officer documents V1 attempting a right turn on red without stopping."
+  },
+  {
+    "id": "theirins",
+    "when": "Confirmed Dec 16",
+    "title": "Contact the other driver's insurance",
+    "list": [
+      "The other insurer is handling the claim and arranging appraisal."
+    ],
+    "why": "The property damage claim is moving forward.",
+    "save": [
+      "otherInsurer",
+      "otherInsPhone",
+      "otherClaim",
+      "adjName",
+      "adjPhone",
+      "adjEmail"
+    ]
+  },
+  {
+    "id": "rentalapproved",
+    "when": "Confirmed Dec 16",
+    "title": "Get rental coverage approved",
+    "list": [
+      "Rental coverage has been approved, as reported by David."
+    ],
+    "why": "Keep the authorization and rental agreement."
+  },
+  {
+    "id": "appraisal",
+    "when": "IN PROGRESS",
+    "title": "Get the appraisal completed",
+    "list": [
+      "The insurer has sent or is arranging an appraiser. Confirm appointment and completion.",
+      "Make sure the appraiser can access the car. Keep damage photos and do not authorize repairs or disposal before inspection.",
+      "Open the PDA tracker using the link you received. You can save that link privately below."
+    ],
+    "say": "Hi, can you confirm when the appraisal will take place or whether it has been completed? When will I receive the written estimate and repair or total-loss decision?",
+    "why": "An appraisal is not yet a final settlement. Get the written result.",
+    "save": [
+      "appraisalDate",
+      "otherClaim",
+      "adjName",
+      "adjPhone",
+      "adjEmail"
+    ],
+    "callKey": "adjPhone"
+  },
+  {
+    "id": "rentalterms",
+    "when": "While using rental",
+    "title": "Confirm rental dates and limits",
+    "list": [
+      "Confirm the authorized end date, daily limit, and whether the insurer pays the rental company directly.",
+      "Ask about extensions if the appraisal or settlement is delayed. Keep receipts and avoid unauthorized extras."
+    ],
+    "say": "Please confirm my rental authorization, covered dates and daily limit in writing. Who should I contact for an extension if the claim is still pending?",
+    "why": "Rental coverage is approved, but the exact terms are not confirmed.",
+    "save": [
+      "rentalEnd",
+      "rentalLimit"
+    ],
+    "callKey": "adjPhone"
+  },
+  {
+    "id": "myins",
+    "when": "Not confirmed",
+    "title": "Notify your own insurance",
+    "list": [
+      "If you have not already notified your insurer, do so promptly. Your basic policy is unlikely to cover your car damage."
+    ],
+    "say": "I was vehicle 2 in the accident at {place}. My police report number is {policeReport}. The other insurer is handling the property damage claim. Please record the accident and give me a reference number.",
+    "why": "Protect yourself if the other driver makes a claim; do not delay the other insurer's process.",
+    "save": [
+      "myClaim"
+    ]
+  },
+  {
+    "id": "police",
+    "when": "Page 1 not confirmed",
+    "title": "Get the complete police report",
+    "list": [
+      "Page 2 is received. Obtain page 1 if you do not already have it; verify crash date, insurance details and citations."
+    ],
+    "say": "I have page 2 of crash report {policeReport}. How can I get the complete report?",
+    "call": [
+      "Atlantic City Police",
+      "6093476426",
+      "609-347-6426"
+    ],
+    "why": "Keep the complete report for your records.",
+    "save": [
+      "policeReport"
+    ]
+  },
+  {
+    "id": "camera",
+    "when": "Evidence follow-up",
+    "title": "Check camera footage availability",
+    "list": [
+      "Ask police whether footage was preserved or is still available. If unavailable, record that and continue your claim."
+    ],
+    "say": "Can you confirm whether traffic camera footage for crash report {policeReport} was preserved or is still available?",
+    "call": [
+      "Atlantic City Police",
+      "6093476426",
+      "609-347-6426"
+    ],
+    "why": "Additional evidence may help if fault is disputed.",
+    "save": [
+      "crashTime"
+    ]
+  },
+  {
+    "id": "liabilitywritten",
+    "when": "Request in writing",
+    "title": "Confirm liability and claim details",
+    "list": [
+      "Ask for the written liability determination, claim number and adjuster contact details.",
+      "If any fault is assigned to you, request the reasons and evidence."
+    ],
+    "say": "Please confirm your liability determination in writing for my claim[[ ({otherClaim})]]. My police report is {policeReport}. Please explain any percentage of fault assigned to me.",
+    "why": "Rental approval and appraisal arrangements do not by themselves establish final liability.",
+    "save": [
+      "otherClaim",
+      "adjName",
+      "adjPhone",
+      "adjEmail"
+    ],
+    "callKey": "adjPhone"
+  },
+  {
+    "id": "decision",
+    "when": "After appraisal",
+    "title": "Get the repair or total-loss decision",
+    "list": [
+      "Request the written appraisal and decision.",
+      "If repairable, get the approved estimate, repair arrangements and supplemental damage process.",
+      "If totaled, request the full valuation report and comparable vehicles."
+    ],
+    "say": "Please send me the appraisal and written repair or total-loss determination. If totaled, please include the full valuation report and comparable vehicles.",
+    "why": "Know what the insurer proposes before accepting.",
+    "callKey": "adjPhone"
+  },
+  {
+    "id": "settlement",
+    "when": "Before accepting",
+    "title": "Review the settlement offer",
+    "list": [
+      "Review repair scope or market value, mileage, condition and comparable vehicles.",
+      "Ask about applicable taxes and fees, towing, storage and other documented eligible costs.",
+      "Ask when rental coverage ends and how payment will be issued. Do not sign a release you do not understand."
+    ],
+    "say": "Please send me the itemized settlement offer, explain any deductions and confirm the rental end date and payment process.",
+    "why": "Check the numbers and terms before agreeing.",
+    "save": [
+      "offerAmount"
+    ],
+    "callKey": "adjPhone",
+    "mailMe": true
+  },
+  {
+    "id": "payment",
+    "when": "Final step",
+    "title": "Receive payment and close the claim",
+    "list": [
+      "Confirm the agreed payment has actually been received and any repair or total-loss paperwork is complete.",
+      "Return the rental by the authorized date and keep all documents."
+    ],
+    "why": "Do not mark this done until payment and remaining arrangements are resolved.",
+    "save": [
+      "paymentAmount"
+    ],
+    "mailMe": true
+  }
 ];
 const HELP=[
  {t:"They said no", first:true,
@@ -210,7 +361,7 @@ const HELP=[
 
 function summary(){
   const L=["MY ACCIDENT CLAIM","","Accident: "+FACTS.date+", "+FACTS.place,"My car: "+FACTS.car,"Other car: "+FACTS.other,""];
-  Object.entries(INFO).forEach(([k,l])=>{ if(v(k)) L.push(l+": "+v(k)); });
+  Object.entries(INFO).forEach(([k,l])=>{ if(k!=="trackerUrl"&&v(k)) L.push(l+": "+v(k)); });
   L.push("","Steps done:");
   STEPS.forEach((s,i)=>L.push((S.done[s.id]?"[x] ":"[ ] ")+(i+1)+". "+s.title));
   return L.join("\n");
@@ -221,7 +372,8 @@ function updateBar(){ const n=STEPS.filter(s=>S.done[s.id]).length; $("#barFill"
 function nextOpen(from){ for(let i=1;i<=STEPS.length;i++){ const j=(from+i)%STEPS.length; if(!S.done[STEPS[j].id]) return j; } return -1; }
 
 const REPORT_CARD="<div class=\"card\"><span class=\"stage-label\">Police report update · December 15, 2026</span><h2>Good news: the report supports your account</h2><p><b>Report:</b> 2026098449 · Page 2 of 2<br><b>Officer:</b> Ivaylo Penchev</p><p>Vehicle 1 attempted a right turn on red without coming to a complete stop. You are vehicle 2, turning left. The report describes vehicle 2 sideswiping vehicle 1 during the turns.</p><details><summary>Read the officer’s narrative</summary><p>V1 was traveling southbound on Albany Ave. V1 attempted to make a right turn on red after not coming to a complete stop at the intersection.</p><p>V2 is traveling east bound on Ventnor Ave. V2 makes a left turn north on Albany Ave.</p><p>As V1 begins to turn right without coming to a complete stop at the intersection, V2 is in the process of turning and sideswipes V1.</p></details><p class=\"muted\">The green arrow is your reported account; page 2 does not confirm it. Insurance fault is not yet established. Verify the crash date and citations against page 1 before sending correspondence.</p></div>";
-function stepList(current=-1){return `<div class="upnext"><div class="t">All the steps · ${STEPS.filter(x=>S.done[x.id]).length} of ${STEPS.length} done</div>${STEPS.map((x,i)=>S.done[x.id]?`<div class="up ok"><span aria-hidden="true">✓</span><b class="step-title">${esc(x.title)}</b><strong class="done-stamp">DONE</strong></div>`:i===current?`<div class="up cur"><span>${i+1}</span><b class="step-title">${esc(x.title)}</b><em>you are here</em></div>`:`<button type="button" class="up" data-go="${i}"><span>${i+1}</span><b class="step-title">${esc(x.title)}</b><em>${esc(x.when)}</em></button>`).join("")}</div>`;}
+const CLAIM_CARD=`<div class="card"><span class="stage-label">Claim update · December 16, 2026</span><h2>Great progress!</h2><p>The other insurer is handling your claim. Rental coverage is approved and an appraisal has been sent or is being arranged.</p><p><b>Next:</b> confirm the appraisal is complete, get the written estimate, and review the repair or total-loss decision.</p><p class="muted">Final liability, appraisal completion, settlement and payment are not yet confirmed.</p></div>`;
+function stepList(current=-1){return `<div class="upnext"><div class="t">All the steps · ${STEPS.filter(x=>S.done[x.id]).length} of ${STEPS.length} done</div>${STEPS.map((x,i)=>S.done[x.id]?`<div class="up ok"><span aria-hidden="true">✓</span><b class="step-title">${esc(x.title)}</b><strong class="done-stamp">DONE</strong></div>`:i===current?`<div class="up cur"><span>${i+1}</span><b class="step-title">${esc(x.title)}</b><em>${x.id==="appraisal"?"IN PROGRESS":"you are here"}</em></div>`:`<button type="button" class="up" data-go="${i}"><span>${i+1}</span><b class="step-title">${esc(x.title)}</b><em>${esc(x.when)}</em></button>`).join("")}</div>`;}
 function render(){
   updateBar(); const app=$("#app"); window.scrollTo({top:0});
   if(view==="home"||(!S.started&&view==="step")){
@@ -230,6 +382,7 @@ function render(){
     <p>A car can be fixed or replaced. You can't. Everyone who loves you is just glad you walked away from it.</p>
     <p>Take a breath. You don't have to figure this all out today, and you don't have to do it alone. I'm here to help.</p>
     <p class="sig">David</p></div>
+    ${CLAIM_CARD}
     ${REPORT_CARD}
     <div class="hook">When you're ready: if you do this right, the other driver's insurance could pay to fix your car, even if it's only part of the cost.</div>
     <div class="card">
@@ -242,7 +395,7 @@ function render(){
   if(view==="photos") return renderPhotos(app);
   if(STEPS.every(s=>S.done[s.id])){
     app.innerHTML=`${REPORT_CARD}<div class="card"><div class="allset">You did it.</div><p>Every step is done. Keep the emails from the insurance company until you're paid.</p><button class="primary big" id="m" type="button">Email me everything</button><button type="button" id="again">Reset checklist</button></div>${stepList()}`;
-    $("#m").onclick=emailMe; $("#again").onclick=()=>{if(!window.confirm("Reset all completed steps? Your saved claim information will remain."))return;S.pos=0; STEPS.forEach(s=>S.done[s.id]=false); save(); render();}; return;
+    $("#m").onclick=emailMe; $("#again").onclick=()=>{if(!window.confirm("Reset all completed steps? Your saved claim information will remain."))return;S.pos=0; STEPS.forEach(s=>S.done[s.id]=["reportpage2","theirins","rentalapproved"].includes(s.id)); save(); render();}; return;
   }
   S.pos=Math.max(0,Math.min(STEPS.length-1,S.pos||0)); if(S.done[STEPS[S.pos].id]) S.pos=nextOpen(S.pos);
   const s=STEPS[S.pos];
@@ -258,6 +411,7 @@ function render(){
   if(s.mail) h+=`<button type="button" class="primary" id="mailBtn">Open the email, ready to send</button>`;
   if(s.say) h+=`<button type="button" id="cp">Copy the words</button>`;
   h+=`</div>`;
+  if(s.id==="appraisal"){h+=`<div class="fields"><label class="f">Your private PDA tracker link<input id="trackerLink" type="url" value="${esc(v("trackerUrl"))}" placeholder="Paste the link from PDA"></label><button type="button" id="openTracker">Open my appraisal tracker</button></div><p class="muted">This link stays in your browser. Do not share it publicly.</p>`;}
   if(s.extra) h+=`<p class="muted">${esc(s.extra)}</p>`;
   if(s.link) h+=`<p><a href="${s.link[1]}" target="_blank" rel="noopener">${esc(s.link[0])}</a> <span class="muted">(Online Forms, then Accident Reports)</span></p>`;
   h+=`<div class="why"><b>Why</b>${esc(s.why)}</div>`;
@@ -265,8 +419,10 @@ function render(){
   h+=`<button type="button" class="primary big done-btn" id="done">${esc(s.doneLabel||"Done")} ✓</button>
    ${s.noLater?"":`<button type="button" class="notyet" id="later">${esc(s.notYet||"Not now")}</button>`}</div>`;
   h+=stepList(S.pos);
-  app.innerHTML=REPORT_CARD+h;
+  app.innerHTML=CLAIM_CARD+h+REPORT_CARD;
   app.querySelectorAll("input[data-k]").forEach(i=>i.oninput=()=>{S.info[i.dataset.k]=i.value;save(); if(s.say) $("#say").textContent=fillT(s.say);});
+  if($("#trackerLink")) $("#trackerLink").oninput=()=>{S.info.trackerUrl=$("#trackerLink").value;save();};
+  if($("#openTracker")) $("#openTracker").onclick=()=>{try{const u=new URL(v("trackerUrl"));if(u.protocol!=="https:"||u.hostname!=="newclaim.pdacorporation.com")throw Error();window.open(u.href,"_blank","noopener,noreferrer");}catch(e){toast("Paste your PDA tracker link first");}};
   if($("#cp")) $("#cp").onclick=()=>copyText(fillT(s.say));
   if($("#mm")) $("#mm").onclick=emailMe;
   if($("#mailBtn")) $("#mailBtn").onclick=()=>go(mailto(s.id==="reportfollowup"?v("adjEmail"):"",s.mail.subject,fillT(s.mail.body)));
