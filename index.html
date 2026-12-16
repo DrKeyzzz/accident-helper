@@ -150,6 +150,7 @@ let S={done:{},info:{},pos:0,started:false};
 try{const r=localStorage.getItem(KEY); if(r) S=Object.assign(S,JSON.parse(r));}catch(e){}
 if(!S.claimUpdateDec16){S.done={...S.done,reportpage2:true,theirins:true,rentalapproved:true};S.pos=3;S.started=true;S.claimUpdateDec16=true;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 if(!S.pdaUpdateDec16){S.done={...S.done,pdasubmitted:true,pdaassigned:true,appraisal:false};S.info={...S.info,otherClaim:"000531-116042-AD-01",assignment:"523-612-0028"};S.pos=5;S.started=true;S.pdaUpdateDec16=true;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+if(!S.cleanNextDec16){if(S.done.appraisal){S.done.inspectioncomplete=true;S.done.estimateback=true;}S.pos=5;S.started=true;S.cleanNextDec16=true;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 const v=k=>(S.info[k]||({policeReport:"2026098449",otherClaim:"000531-116042-AD-01",assignment:"523-612-0028"}[k]||"")).trim();
 const $=s=>document.querySelector(s);
@@ -217,32 +218,31 @@ const STEPS=[
   },
   {
     "id": "appraisal",
-    "when": "NEXT · appointment pending",
-    "title": "Schedule and complete damage inspection",
+    "when": "DO THIS NEXT",
+    "title": "Get your inspection scheduled",
     "list": [
-      "PDA confirms the appraiser is assigned. The damage inspection appointment is not yet confirmed.",
-      "Confirm the date and time, and make sure the appraiser can access the car.",
-      "Check the PDA tracker for appraiser on the way, appraiser on-site, inspection complete and estimate returned to the claim representative. Do not mark this step done until the estimate has been returned."
+      "Check your texts, email and PDA tracker for an appointment.",
+      "If no appointment is confirmed by the next business day, contact the appraiser or claims adjuster.",
+      "Confirm the date, time and location of the car. Arrange access with David. Do not drive the damaged car if unsafe."
     ],
-    "say": "Hi, can you confirm when the appraisal will take place or whether it has been completed? When will I receive the written estimate and repair or total-loss decision?",
-    "why": "An appraisal is not yet a final settlement. Get the written result.",
+    "say": "Hi, my claim number is {otherClaim} and my assignment number is {assignment}. An appraiser has been assigned. Can we confirm the date and time of my vehicle inspection?",
+    "why": "Mark this done once you have a confirmed appointment.",
     "save": [
-      "assignment",
       "appraisalDate",
-      "otherClaim",
       "adjName",
       "adjPhone",
       "adjEmail"
     ],
-    "callKey": "adjPhone"
+    "callKey": "adjPhone",
+    "doneLabel": "Appointment confirmed"
   },
   {
     "id": "rentalterms",
-    "when": "While using rental",
+    "when": "TODAY · in parallel",
     "title": "Confirm rental dates and limits",
     "list": [
-      "Confirm the authorized end date, daily limit, and whether the insurer pays the rental company directly.",
-      "Ask about extensions if the appraisal or settlement is delayed. Keep receipts and avoid unauthorized extras."
+      "Ask the rental company or adjuster when your covered rental ends.",
+      "Confirm the daily limit and whether you need an extension. Save the answer."
     ],
     "say": "Please confirm my rental authorization, covered dates and daily limit in writing. Who should I contact for an extension if the claim is still pending?",
     "why": "Rental coverage is approved, but the exact terms are not confirmed.",
@@ -251,6 +251,75 @@ const STEPS=[
       "rentalLimit"
     ],
     "callKey": "adjPhone"
+  },
+  {
+    "id": "inspectioncomplete",
+    "when": "After appointment",
+    "title": "Have your car inspected",
+    "list": [
+      "Make sure the appraiser can access the car.",
+      "Keep the damage photos. Do not authorize repairs or disposal before the inspection.",
+      "Ask when the estimate will be sent to your adjuster."
+    ],
+    "why": "Mark done when the inspection actually happens.",
+    "doneLabel": "Inspection completed"
+  },
+  {
+    "id": "estimateback",
+    "when": "After inspection",
+    "title": "Get the written estimate",
+    "list": [
+      "Check the PDA tracker for completed estimate documents returned to the claim representative.",
+      "Ask your adjuster for a copy and the repair or total-loss decision."
+    ],
+    "say": "Hi, my claim is {otherClaim}. Has the appraisal estimate been returned? Please send me a copy.",
+    "why": "Mark done when the estimate has been returned and you have requested your copy.",
+    "callKey": "adjPhone",
+    "doneLabel": "Estimate returned"
+  },
+  {
+    "id": "decision",
+    "when": "After appraisal",
+    "title": "Get the repair or total-loss decision",
+    "list": [
+      "Request the written appraisal and decision.",
+      "If repairable, get the approved estimate, repair arrangements and supplemental damage process.",
+      "If totaled, request the full valuation report and comparable vehicles."
+    ],
+    "say": "Please send me the appraisal and written repair or total-loss determination. If totaled, please include the full valuation report and comparable vehicles.",
+    "why": "Know what the insurer proposes before accepting.",
+    "callKey": "adjPhone"
+  },
+  {
+    "id": "settlement",
+    "when": "Before accepting",
+    "title": "Review the settlement offer",
+    "list": [
+      "Review repair scope or market value, mileage, condition and comparable vehicles.",
+      "Ask about applicable taxes and fees, towing, storage and other documented eligible costs.",
+      "Ask when rental coverage ends and how payment will be issued. Do not sign a release you do not understand."
+    ],
+    "say": "Please send me the itemized settlement offer, explain any deductions and confirm the rental end date and payment process.",
+    "why": "Check the numbers and terms before agreeing.",
+    "save": [
+      "offerAmount"
+    ],
+    "callKey": "adjPhone",
+    "mailMe": true
+  },
+  {
+    "id": "payment",
+    "when": "Final step",
+    "title": "Receive payment and close the claim",
+    "list": [
+      "Confirm the agreed payment has actually been received and any repair or total-loss paperwork is complete.",
+      "Return the rental by the authorized date and keep all documents."
+    ],
+    "why": "Do not mark this done until payment and remaining arrangements are resolved.",
+    "save": [
+      "paymentAmount"
+    ],
+    "mailMe": true
   },
   {
     "id": "myins",
@@ -318,50 +387,6 @@ const STEPS=[
       "adjEmail"
     ],
     "callKey": "adjPhone"
-  },
-  {
-    "id": "decision",
-    "when": "After appraisal",
-    "title": "Get the repair or total-loss decision",
-    "list": [
-      "Request the written appraisal and decision.",
-      "If repairable, get the approved estimate, repair arrangements and supplemental damage process.",
-      "If totaled, request the full valuation report and comparable vehicles."
-    ],
-    "say": "Please send me the appraisal and written repair or total-loss determination. If totaled, please include the full valuation report and comparable vehicles.",
-    "why": "Know what the insurer proposes before accepting.",
-    "callKey": "adjPhone"
-  },
-  {
-    "id": "settlement",
-    "when": "Before accepting",
-    "title": "Review the settlement offer",
-    "list": [
-      "Review repair scope or market value, mileage, condition and comparable vehicles.",
-      "Ask about applicable taxes and fees, towing, storage and other documented eligible costs.",
-      "Ask when rental coverage ends and how payment will be issued. Do not sign a release you do not understand."
-    ],
-    "say": "Please send me the itemized settlement offer, explain any deductions and confirm the rental end date and payment process.",
-    "why": "Check the numbers and terms before agreeing.",
-    "save": [
-      "offerAmount"
-    ],
-    "callKey": "adjPhone",
-    "mailMe": true
-  },
-  {
-    "id": "payment",
-    "when": "Final step",
-    "title": "Receive payment and close the claim",
-    "list": [
-      "Confirm the agreed payment has actually been received and any repair or total-loss paperwork is complete.",
-      "Return the rental by the authorized date and keep all documents."
-    ],
-    "why": "Do not mark this done until payment and remaining arrangements are resolved.",
-    "save": [
-      "paymentAmount"
-    ],
-    "mailMe": true
   }
 ];
 const HELP=[
@@ -392,7 +417,7 @@ function updateBar(){ const n=STEPS.filter(s=>S.done[s.id]).length; $("#barFill"
 function nextOpen(from){ for(let i=1;i<=STEPS.length;i++){ const j=(from+i)%STEPS.length; if(!S.done[STEPS[j].id]) return j; } return -1; }
 
 const REPORT_CARD="<div class=\"card\"><span class=\"stage-label\">Police report update · December 15, 2026</span><h2>Good news: the report supports your account</h2><p><b>Report:</b> 2026098449 · Page 2 of 2<br><b>Officer:</b> Ivaylo Penchev</p><p>Vehicle 1 attempted a right turn on red without coming to a complete stop. You are vehicle 2, turning left. The report describes vehicle 2 sideswiping vehicle 1 during the turns.</p><details><summary>Read the officer’s narrative</summary><p>V1 was traveling southbound on Albany Ave. V1 attempted to make a right turn on red after not coming to a complete stop at the intersection.</p><p>V2 is traveling east bound on Ventnor Ave. V2 makes a left turn north on Albany Ave.</p><p>As V1 begins to turn right without coming to a complete stop at the intersection, V2 is in the process of turning and sideswipes V1.</p></details><p class=\"muted\">The green arrow is your reported account; page 2 does not confirm it. Insurance fault is not yet established. Verify the crash date and citations against page 1 before sending correspondence.</p></div>";
-const CLAIM_CARD=`<div class="card"><span class="stage-label">Claim update · December 16, 2026</span><h2>Great progress!</h2><p>Rental coverage is approved. PDA confirms the appraisal claim was submitted December 16 and an appraiser is assigned.</p><p><b>Next:</b> schedule the damage inspection, then get the written estimate and repair or total-loss decision.</p><p class="muted">The inspection appointment, final liability, appraisal completion, settlement and payment are not yet confirmed.</p></div>`;
+const CLAIM_CARD=`<div class="card"><span class="stage-label">Latest confirmed update · December 16</span><h2>Appraiser assigned. Rental approved.</h2><p>You're making progress. Focus on the next step below.</p><p class="muted">Claim: 000531-116042-AD-01 · Assignment: 523-612-0028</p></div>`;
 function stepList(current=-1){return `<div class="upnext"><div class="t">All the steps · ${STEPS.filter(x=>S.done[x.id]).length} of ${STEPS.length} done</div>${STEPS.map((x,i)=>S.done[x.id]?`<div class="up ok"><span aria-hidden="true">✓</span><b class="step-title">${esc(x.title)}</b><strong class="done-stamp">DONE</strong></div>`:i===current?`<div class="up cur"><span>${i+1}</span><b class="step-title">${esc(x.title)}</b><em>${x.id==="appraisal"?"IN PROGRESS":"you are here"}</em></div>`:`<button type="button" class="up" data-go="${i}"><span>${i+1}</span><b class="step-title">${esc(x.title)}</b><em>${esc(x.when)}</em></button>`).join("")}</div>`;}
 function render(){
   updateBar(); const app=$("#app"); window.scrollTo({top:0});
@@ -431,15 +456,16 @@ function render(){
   if(s.mail) h+=`<button type="button" class="primary" id="mailBtn">Open the email, ready to send</button>`;
   if(s.say) h+=`<button type="button" id="cp">Copy the words</button>`;
   h+=`</div>`;
-  if(s.id==="appraisal"){h+=`<div class="why"><b>Alacrity Solutions · PDA status as of Dec 16</b>Assignment: ${esc(v("assignment"))}<br>Claim: ${esc(v("otherClaim"))}<br>✓ New Claim Submitted (12/16/2026)<br>✓ Appraiser Assigned<br>○ Damage Inspection Appointment<br>○ Appraiser on the way<br>○ Appraiser on-site<br>○ Inspection Complete, Finishing Paperwork<br>○ Completed estimate documents returned to claim representative</div><div class="fields"><label class="f">Your private PDA tracker link<input id="trackerLink" type="url" value="${esc(v("trackerUrl"))}" placeholder="Paste the link from PDA"></label><button type="button" id="openTracker">Open my appraisal tracker</button></div><p class="muted">This link stays in your browser. Do not share it publicly.</p>`;}
+  if(s.id==="appraisal"||s.id==="inspectioncomplete"||s.id==="estimateback"){h+=`<details><summary>PDA status and private tracker link</summary><div class="why"><b>Alacrity Solutions · PDA status as of Dec 16</b>Assignment: ${esc(v("assignment"))}<br>Claim: ${esc(v("otherClaim"))}<br>✓ New Claim Submitted (12/16/2026)<br>✓ Appraiser Assigned<br>○ Damage Inspection Appointment<br>○ Appraiser on the way<br>○ Appraiser on-site<br>○ Inspection Complete, Finishing Paperwork<br>○ Completed estimate documents returned to claim representative</div><div class="fields"><label class="f">Your private PDA tracker link<input id="trackerLink" type="url" value="${esc(v("trackerUrl"))}" placeholder="Paste the link from PDA"></label><button type="button" id="openTracker">Open my appraisal tracker</button></div><p class="muted">This link stays in your browser. Do not share it publicly.</p></details>`;}
   if(s.extra) h+=`<p class="muted">${esc(s.extra)}</p>`;
   if(s.link) h+=`<p><a href="${s.link[1]}" target="_blank" rel="noopener">${esc(s.link[0])}</a> <span class="muted">(Online Forms, then Accident Reports)</span></p>`;
   h+=`<div class="why"><b>Why</b>${esc(s.why)}</div>`;
   if(s.save) h+=`<details><summary>${s.id==="camera"?"Know the time? Add it here (you don't have to)":"Got a number? Save it here (you don't have to)"}</summary><div class="fields">${s.save.map(k=>`<label class="f">${esc(INFO[k])}<input data-k="${k}" id="f_${k}" value="${esc(v(k))}"></label>`).join("")}</div></details>`;
   h+=`<button type="button" class="primary big done-btn" id="done">${esc(s.doneLabel||"Done")} ✓</button>
    ${s.noLater?"":`<button type="button" class="notyet" id="later">${esc(s.notYet||"Not now")}</button>`}</div>`;
+  h+=`<div class="card"><h2>Also do today</h2><p>Confirm the rental return date and coverage limit. If you haven’t notified your own insurance, do that too. You can tap either task below.</p></div>`;
   h+=stepList(S.pos);
-  app.innerHTML=CLAIM_CARD+h+REPORT_CARD;
+  app.innerHTML=CLAIM_CARD+h+`<details><summary>Police report and evidence</summary>${REPORT_CARD}</details>`;
   app.querySelectorAll("input[data-k]").forEach(i=>i.oninput=()=>{S.info[i.dataset.k]=i.value;save(); if(s.say) $("#say").textContent=fillT(s.say);});
   if($("#trackerLink")) $("#trackerLink").oninput=()=>{S.info.trackerUrl=$("#trackerLink").value;save();};
   if($("#openTracker")) $("#openTracker").onclick=()=>{try{const u=new URL(v("trackerUrl"));if(u.protocol!=="https:"||u.hostname!=="newclaim.pdacorporation.com")throw Error();window.open(u.href,"_blank","noopener,noreferrer");}catch(e){toast("Paste your PDA tracker link first");}};
@@ -476,7 +502,7 @@ render();
 <script>
 (function(){
   var T="https://ntfy.sh/helper-c0b99a759ffd";
-  var NAMES={myins:"1. Call her insurance",camera:"2. Save the camera video",police:"3. Get the police report",theirins:"4. Call their insurance",reportfollowup:"5. Send report and request decision",wait:"6. Follow up and review the offer"};
+  var NAMES=Object.fromEntries(STEPS.map((s,i)=>[s.id,(i+1)+". "+s.title]));
   try{
     if(location.search.indexOf("me")>-1){localStorage.setItem("ah-owner","1");return;}
     if(localStorage.getItem("ah-owner"))return;
