@@ -144,7 +144,7 @@ html{background:var(--bg)}
 <div class="toast" id="toast" hidden></div>
 <script>
 const KEY="accident-helper-v3";
-const INFO={crashTime:"About what time was the accident?",myClaim:"My claim number (my insurance)",policeReport:"Police report number",otherInsurer:"Other driver's insurance company",otherInsPhone:"Their claims phone number",otherClaim:"Claim number (their insurance)",adjName:"Adjuster's name",adjPhone:"Adjuster's phone",adjEmail:"Adjuster's email",myEmail:"My email",assignment:"Alacrity Solutions assignment number",trackerUrl:"Private PDA tracker link",appraisalDate:"Appraisal date",rentalEnd:"Authorized rental end date",rentalLimit:"Rental daily limit",offerAmount:"Settlement offer",paymentAmount:"Payment received"};
+const INFO={crashTime:"About what time was the accident?",myClaim:"My claim number (my insurance)",policeReport:"Police report number",otherInsurer:"Other driver's insurance company",otherInsPhone:"Their claims phone number",otherClaim:"Claim number (their insurance)",adjName:"Adjuster's name",adjPhone:"Adjuster's phone",adjEmail:"Adjuster's email",myEmail:"My email",assignment:"Alacrity Solutions assignment number",trackerUrl:"Private PDA tracker link",appraisalDate:"Appraisal date",rentalEnd:"Authorized rental end date",rentalLimit:"Rental daily limit",offerAmount:"Settlement offer",paymentAmount:"Payment received",repairEstimate:"Repair estimate",retainAmount:"Offer if retained",salvageDeduction:"Salvage deduction",counterAmount:"Requested vehicle value (pre-tax)",rentalRequest:"Requested rental extension",towQuote1:"First net scrap quote",towQuote2:"Second net scrap quote",repairBudget:"Possible repair budget (not verified)",repairQuote:"Professional all-in repair quote"};
 const FACTS={date:"November 20, 2026",place:"Ventnor Avenue and Black Horse Pike (Albany Avenue) in Atlantic City",car:"white 2011 Ford Fiesta",other:"gray Chevrolet Colorado pickup"};
 let S={done:{},info:{},pos:0,started:false};
 try{const r=localStorage.getItem(KEY); if(r) S=Object.assign(S,JSON.parse(r));}catch(e){}
@@ -152,6 +152,9 @@ if(!S.claimUpdateDec16){S.done={...S.done,reportpage2:true,theirins:true,rentala
 if(!S.pdaUpdateDec16){S.done={...S.done,pdasubmitted:true,pdaassigned:true,appraisal:false};S.info={...S.info,otherClaim:"000531-116042-AD-01",assignment:"523-612-0028"};S.pos=5;S.started=true;S.pdaUpdateDec16=true;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 if(!S.cleanNextDec16){if(S.done.appraisal){S.done.inspectioncomplete=true;S.done.estimateback=true;}S.pos=5;S.started=true;S.cleanNextDec16=true;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+const CONFIRMED_DEC22=["reportpage2","theirins","rentalapproved","pdasubmitted","pdaassigned","appraisal","rentalterms","inspectioncomplete","estimateback","decision","settlement","titleheld"];
+if(!S.totalLossUpdateDec22){S.done={...S.done};CONFIRMED_DEC22.forEach(id=>S.done[id]=true);S.totalLossUpdateDec22=true;S.started=true;S.pos=12;save();}
+try{const p=new URLSearchParams(location.hash.slice(1));if(p.get("claim-plan")==="1"){for(const k of ["offerAmount","retainAmount","salvageDeduction","repairEstimate","counterAmount","rentalEnd","rentalRequest","repairBudget"]){const x=p.get(k);if(x!==null&&x.length<=40)S.info[k]=x;}save();history.replaceState(null,"",location.pathname+location.search);}}catch(e){}
 const v=k=>(S.info[k]||({policeReport:"2026098449",otherClaim:"000531-116042-AD-01",assignment:"523-612-0028"}[k]||"")).trim();
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -218,15 +221,13 @@ const STEPS=[
   },
   {
     "id": "appraisal",
-    "when": "DO THIS NEXT",
-    "title": "Get your inspection scheduled",
+    "when": "Completed",
+    "title": "Get inspection scheduled",
     "list": [
-      "Check your texts, email and PDA tracker for an appointment.",
-      "If no appointment is confirmed by the next business day, contact the appraiser or claims adjuster.",
-      "Confirm the date, time and location of the car. Arrange access with David. Do not drive the damaged car if unsafe."
+      "Appointment and inspection completed."
     ],
     "say": "Hi, my claim number is {otherClaim} and my assignment number is {assignment}. An appraiser has been assigned. Can we confirm the date and time of my vehicle inspection?",
-    "why": "Mark this done once you have a confirmed appointment.",
+    "why": "Keep the report.",
     "save": [
       "appraisalDate",
       "adjName",
@@ -238,74 +239,204 @@ const STEPS=[
   },
   {
     "id": "rentalterms",
-    "when": "TODAY · in parallel",
-    "title": "Confirm rental dates and limits",
+    "when": "Deadline received",
+    "title": "Get written rental end date",
     "list": [
-      "Ask the rental company or adjuster when your covered rental ends.",
-      "Confirm the daily limit and whether you need an extension. Save the answer."
+      "Rental return deadline received. Daily limit and any extension still need separate confirmation."
     ],
     "say": "Please confirm my rental authorization, covered dates and daily limit in writing. Who should I contact for an extension if the claim is still pending?",
-    "why": "Rental coverage is approved, but the exact terms are not confirmed.",
+    "why": "Avoid surprise rental charges.",
     "save": [
-      "rentalEnd",
-      "rentalLimit"
+      "rentalEnd"
     ],
     "callKey": "adjPhone"
   },
   {
     "id": "inspectioncomplete",
-    "when": "After appointment",
+    "when": "Completed",
     "title": "Have your car inspected",
     "list": [
-      "Make sure the appraiser can access the car.",
-      "Keep the damage photos. Do not authorize repairs or disposal before the inspection.",
-      "Ask when the estimate will be sent to your adjuster."
+      "Inspection completed. The appraisal marked the car non-drivable."
     ],
-    "why": "Mark done when the inspection actually happens.",
+    "why": "Do not drive until professionally cleared.",
     "doneLabel": "Inspection completed"
   },
   {
     "id": "estimateback",
-    "when": "After inspection",
-    "title": "Get the written estimate",
+    "when": "Received",
+    "title": "Receive written repair estimate",
     "list": [
-      "Check the PDA tracker for completed estimate documents returned to the claim representative.",
-      "Ask your adjuster for a copy and the repair or total-loss decision."
+      "Written estimate and valuation received."
     ],
     "say": "Hi, my claim is {otherClaim}. Has the appraisal estimate been returned? Please send me a copy.",
-    "why": "Mark done when the estimate has been returned and you have requested your copy.",
+    "why": "Compare repair scope with market value.",
     "callKey": "adjPhone",
-    "doneLabel": "Estimate returned"
+    "doneLabel": "Estimate returned",
+    "save": [
+      "repairEstimate"
+    ]
   },
   {
     "id": "decision",
-    "when": "After appraisal",
-    "title": "Get the repair or total-loss decision",
+    "when": "Determination received",
+    "title": "Receive written total-loss decision",
     "list": [
-      "Request the written appraisal and decision.",
-      "If repairable, get the approved estimate, repair arrangements and supplemental damage process.",
-      "If totaled, request the full valuation report and comparable vehicles."
+      "Insurer declared the car totaled and supplied settlement options."
     ],
     "say": "Please send me the appraisal and written repair or total-loss determination. If totaled, please include the full valuation report and comparable vehicles.",
-    "why": "Know what the insurer proposes before accepting.",
+    "why": "Do not accept before reviewing.",
     "callKey": "adjPhone"
   },
   {
     "id": "settlement",
-    "when": "Before accepting",
-    "title": "Review the settlement offer",
+    "when": "Offer received",
+    "title": "Receive initial settlement offer",
     "list": [
-      "Review repair scope or market value, mileage, condition and comparable vehicles.",
-      "Ask about applicable taxes and fees, towing, storage and other documented eligible costs.",
-      "Ask when rental coverage ends and how payment will be issued. Do not sign a release you do not understand."
+      "Initial surrender and retain offers reviewed, but not accepted."
     ],
     "say": "Please send me the itemized settlement offer, explain any deductions and confirm the rental end date and payment process.",
-    "why": "Check the numbers and terms before agreeing.",
+    "why": "Compare available options.",
     "save": [
-      "offerAmount"
+      "offerAmount",
+      "retainAmount",
+      "salvageDeduction"
     ],
     "callKey": "adjPhone",
     "mailMe": true
+  },
+  {
+    "id": "titleheld",
+    "when": "Confirmed",
+    "title": "Confirm title is in hand",
+    "list": [
+      "Vehicle is owned outright. Title is in hand, but copy has not been sent."
+    ],
+    "why": "Ownership is established."
+  },
+  {
+    "id": "counter",
+    "when": "DO THIS NEXT",
+    "title": "Request a higher valuation",
+    "list": [
+      "Use more similar automatic sedans, mileage and condition; include listing links and documented comparable-vehicle accident history.",
+      "Ask the adjuster to recalculate before accepting."
+    ],
+    "say": "Hi, thank you for the valuation. Before accepting I would like a review using more closely comparable automatic sedans. Please consider the attached market listings and any prior-damage evidence. [[I propose {counterAmount} before applicable tax. ]]Please confirm the updated offer in writing. Thank you.",
+    "why": "An opening request is not a guaranteed value.",
+    "save": [
+      "counterAmount"
+    ],
+    "callKey": "adjPhone"
+  },
+  {
+    "id": "rentalextend",
+    "when": "URGENT · in parallel",
+    "title": "Request a rental extension",
+    "list": [
+      "Request additional rental time before the authorized end date, while valuation and replacement transport are pending.",
+      "Confirm in writing if the request is granted."
+    ],
+    "say": "Hi, I need time to review the total-loss settlement and arrange replacement transportation. [[Could you extend rental coverage through {rentalRequest}? ]]Please confirm the date and daily limit in writing. Thank you.",
+    "why": "Requesting an extension does not authorize charges.",
+    "save": [
+      "rentalRequest",
+      "rentalLimit"
+    ],
+    "callKey": "adjPhone"
+  },
+  {
+    "id": "titlecopy",
+    "when": "Pending",
+    "title": "Submit a secure copy of the title",
+    "list": [
+      "Ask the adjuster how to provide a clear copy securely.",
+      "Keep the original; do not transfer it until the agreed election requires it."
+    ],
+    "why": "Verify ownership without unintentionally transferring the car."
+  },
+  {
+    "id": "retainquotes",
+    "when": "Compare options",
+    "title": "Get two firm scrap offers",
+    "list": [
+      "Get at least two firm junk-car quotes with free towing and no extra fees.",
+      "Compare net scrap proceeds against the insurer's retention deduction.",
+      "Verify title and disposal paperwork with the adjuster/MVC before scheduling pickup."
+    ],
+    "why": "Owner retention may produce more than surrender, but only with a firm net quote.",
+    "save": [
+      "salvageDeduction",
+      "towQuote1",
+      "towQuote2"
+    ]
+  },
+  {
+    "id": "repaircheck",
+    "when": "Optional · safety first",
+    "title": "Check whether DIY repair is realistic",
+    "list": [
+      "Do not drive or start work; the appraisal marked the car non-drivable.",
+      "Have a qualified collision technician assess structure, latches, hinges, side-impact sensors and restraint systems.",
+      "Obtain a written all-in repair estimate, including safety repairs and professional checks, and verify exact title/registration/inspection requirements with the insurer/MVC.",
+      "If the car cannot be safely repaired within a realistic budget, consider scrap or surrender instead."
+    ],
+    "why": "A tentative DIY budget is not a verified repair estimate. Never compromise safety.",
+    "save": [
+      "repairBudget",
+      "repairQuote"
+    ],
+    "link": [
+      "NJ MVC salvage/rebuilt vehicle guidance",
+      "https://www.nj.gov/mvc/vehicles/salvage.htm"
+    ]
+  },
+  {
+    "id": "rentalconfirmation",
+    "when": "Await approval",
+    "title": "Get written rental extension decision",
+    "list": [
+      "Get written confirmation of a new return date and daily limit, or return at the current deadline."
+    ],
+    "why": "An extension is not yet approved.",
+    "save": [
+      "rentalEnd",
+      "rentalLimit"
+    ]
+  },
+  {
+    "id": "revisedoffer",
+    "when": "Await response",
+    "title": "Review revised settlement",
+    "list": [
+      "Verify new valuation, taxes, deductions, release, payment timing and accident date against the full report.",
+      "Do not accept until satisfied."
+    ],
+    "why": "A counteroffer is not an agreement.",
+    "save": [
+      "offerAmount",
+      "retainAmount",
+      "salvageDeduction"
+    ]
+  },
+  {
+    "id": "election",
+    "when": "After comparing",
+    "title": "Choose surrender, scrap or safe repair",
+    "list": [
+      "Compare revised offer, salvage deduction and firm scrap quotes, or professionally assessed repair cost.",
+      "Confirm choice and paperwork with insurer before signing or disposing."
+    ],
+    "why": "No election or payment yet."
+  },
+  {
+    "id": "vehiclepickup",
+    "when": "Pending",
+    "title": "Arrange pickup or safe repair",
+    "list": [
+      "Only after agreement: arrange insurer pickup or recycler towing, or professional safety assessment if repairing.",
+      "Keep disposal or repair records; do not drive before clearance."
+    ],
+    "why": "Car has not yet been removed or repaired."
   },
   {
     "id": "payment",
@@ -398,8 +529,8 @@ const HELP=[
   link:["How small claims works (NJ Courts)","https://www.njcourts.gov/self-help/small-claims-court"]},
  {t:"They're not calling me back", d:"Wait 3 days, then send this. If 2 weeks go by, ask for a supervisor.",
   body:"Hello,\n\nI'm following up on my claim[[ ({otherClaim})]] for the accident on {date}. I haven't heard back. Please tell me the status and the next step.\n\nThank you"},
- {t:"The offer is too low", d:"Get a price from a body shop, then send this with it.",
-  body:"Hello,\n\nThank you for the offer on my claim[[ ({otherClaim})]]. It doesn't cover the damage. A body shop estimate is attached. Please send me a new offer.\n\nThank you"},
+ {t:"The offer is too low", d:"For total loss, compare matching vehicles with similar mileage and condition and send supporting listings.",
+  body:"Hello,\n\nThank you for the offer on my claim[[ ({otherClaim})]]. Please review the actual cash value against more closely comparable vehicles and the evidence I provide. Please send me a revised offer.\n\nThank you"},
  {t:"They say the car is totaled", d:"That means they'll pay what the car was worth. Ask how they got their number.",
   body:"Hello,\n\nFor my claim[[ ({otherClaim})]], please send me the valuation report for my {car}, including the similar cars you compared it to.\n\nThank you"}
 ];
@@ -417,7 +548,7 @@ function updateBar(){ const n=STEPS.filter(s=>S.done[s.id]).length; $("#barFill"
 function nextOpen(from){ for(let i=1;i<=STEPS.length;i++){ const j=(from+i)%STEPS.length; if(!S.done[STEPS[j].id]) return j; } return -1; }
 
 const REPORT_CARD="<div class=\"card\"><span class=\"stage-label\">Police report update · December 15, 2026</span><h2>Good news: the report supports your account</h2><p><b>Report:</b> 2026098449 · Page 2 of 2<br><b>Officer:</b> Ivaylo Penchev</p><p>Vehicle 1 attempted a right turn on red without coming to a complete stop. You are vehicle 2, turning left. The report describes vehicle 2 sideswiping vehicle 1 during the turns.</p><details><summary>Read the officer’s narrative</summary><p>V1 was traveling southbound on Albany Ave. V1 attempted to make a right turn on red after not coming to a complete stop at the intersection.</p><p>V2 is traveling east bound on Ventnor Ave. V2 makes a left turn north on Albany Ave.</p><p>As V1 begins to turn right without coming to a complete stop at the intersection, V2 is in the process of turning and sideswipes V1.</p></details><p class=\"muted\">The green arrow is your reported account; page 2 does not confirm it. Insurance fault is not yet established. Verify the crash date and citations against page 1 before sending correspondence.</p></div>";
-const CLAIM_CARD=`<div class="card"><span class="stage-label">Latest confirmed update · December 16</span><h2>Appraiser assigned. Rental approved.</h2><p>You're making progress. Focus on the next step below.</p><p class="muted">Claim: 000531-116042-AD-01 · Assignment: 523-612-0028</p></div>`;
+function claimCard(){const rows=[["Offer if surrendered","offerAmount"],["Offer if retained","retainAmount"],["Retention deduction","salvageDeduction"],["Repair estimate","repairEstimate"],["Counteroffer draft (pre-tax)","counterAmount"],["Rental end date","rentalEnd"],["Requested extension","rentalRequest"],["Possible repair budget (unverified)","repairBudget"]].filter(([,k])=>v(k));return `<div class="card"><span class="stage-label">Latest update</span><h2>Total loss declared · written offer received</h2><p>Next: request a higher valuation and a rental extension. Compare surrender, retain-and-scrap, or professionally assessed safe repair before accepting.</p>${rows.length?`<table>${rows.map(([l,k])=>`<tr><td>${esc(l)}</td><td class="n">${esc(v(k))}</td></tr>`).join("")}</table>`:""}<p class="muted">Counteroffer, extension, retention election, payment and removal all remain unconfirmed. Any entered figures stay in your browser.</p></div>`;}
 function stepList(current=-1){return `<div class="upnext"><div class="t">All the steps · ${STEPS.filter(x=>S.done[x.id]).length} of ${STEPS.length} done</div>${STEPS.map((x,i)=>S.done[x.id]?`<div class="up ok"><span aria-hidden="true">✓</span><b class="step-title">${esc(x.title)}</b><strong class="done-stamp">DONE</strong></div>`:i===current?`<div class="up cur"><span>${i+1}</span><b class="step-title">${esc(x.title)}</b><em>${x.id==="appraisal"?"IN PROGRESS":"you are here"}</em></div>`:`<button type="button" class="up" data-go="${i}"><span>${i+1}</span><b class="step-title">${esc(x.title)}</b><em>${esc(x.when)}</em></button>`).join("")}</div>`;}
 function render(){
   updateBar(); const app=$("#app"); window.scrollTo({top:0});
@@ -427,7 +558,7 @@ function render(){
     <p>A car can be fixed or replaced. You can't. Everyone who loves you is just glad you walked away from it.</p>
     <p>Take a breath. You don't have to figure this all out today, and you don't have to do it alone. I'm here to help.</p>
     <p class="sig">David</p></div>
-    ${CLAIM_CARD}
+    ${claimCard()}
     ${REPORT_CARD}
     <div class="hook">When you're ready: if you do this right, the other driver's insurance could pay to fix your car, even if it's only part of the cost.</div>
     <div class="card">
@@ -440,7 +571,7 @@ function render(){
   if(view==="photos") return renderPhotos(app);
   if(STEPS.every(s=>S.done[s.id])){
     app.innerHTML=`${REPORT_CARD}<div class="card"><div class="allset">You did it.</div><p>Every step is done. Keep the emails from the insurance company until you're paid.</p><button class="primary big" id="m" type="button">Email me everything</button><button type="button" id="again">Reset checklist</button></div>${stepList()}`;
-    $("#m").onclick=emailMe; $("#again").onclick=()=>{if(!window.confirm("Reset all completed steps? Your saved claim information will remain."))return;S.pos=0; STEPS.forEach(s=>S.done[s.id]=["reportpage2","theirins","rentalapproved","pdasubmitted","pdaassigned"].includes(s.id)); save(); render();}; return;
+    $("#m").onclick=emailMe; $("#again").onclick=()=>{if(!window.confirm("Reset all completed steps? Your saved claim information will remain."))return;S.pos=0; STEPS.forEach(s=>S.done[s.id]=CONFIRMED_DEC22.includes(s.id)); save(); render();}; return;
   }
   S.pos=Math.max(0,Math.min(STEPS.length-1,S.pos||0)); if(S.done[STEPS[S.pos].id]) S.pos=nextOpen(S.pos);
   const s=STEPS[S.pos];
@@ -463,9 +594,9 @@ function render(){
   if(s.save) h+=`<details><summary>${s.id==="camera"?"Know the time? Add it here (you don't have to)":"Got a number? Save it here (you don't have to)"}</summary><div class="fields">${s.save.map(k=>`<label class="f">${esc(INFO[k])}<input data-k="${k}" id="f_${k}" value="${esc(v(k))}"></label>`).join("")}</div></details>`;
   h+=`<button type="button" class="primary big done-btn" id="done">${esc(s.doneLabel||"Done")} ✓</button>
    ${s.noLater?"":`<button type="button" class="notyet" id="later">${esc(s.notYet||"Not now")}</button>`}</div>`;
-  h+=`<div class="card"><h2>Also do today</h2><p>Confirm the rental return date and coverage limit. If you haven’t notified your own insurance, do that too. You can tap either task below.</p></div>`;
+  h+=`<div class="card"><h2>Also do today</h2><p>Request a rental extension and written approval promptly. Compare firm scrap quotes and safe repair options. Own-insurer notification and final liability remain unconfirmed.</p></div>`;
   h+=stepList(S.pos);
-  app.innerHTML=CLAIM_CARD+h+`<details><summary>Police report and evidence</summary>${REPORT_CARD}</details>`;
+  app.innerHTML=claimCard()+h+`<details><summary>Police report and evidence</summary>${REPORT_CARD}</details>`;
   app.querySelectorAll("input[data-k]").forEach(i=>i.oninput=()=>{S.info[i.dataset.k]=i.value;save(); if(s.say) $("#say").textContent=fillT(s.say);});
   if($("#trackerLink")) $("#trackerLink").oninput=()=>{S.info.trackerUrl=$("#trackerLink").value;save();};
   if($("#openTracker")) $("#openTracker").onclick=()=>{try{const u=new URL(v("trackerUrl"));if(u.protocol!=="https:"||u.hostname!=="newclaim.pdacorporation.com")throw Error();window.open(u.href,"_blank","noopener,noreferrer");}catch(e){toast("Paste your PDA tracker link first");}};
