@@ -318,34 +318,37 @@ const STEPS=[
   {
     "id": "counter",
     "when": "DO THIS NEXT",
-    "title": "Request a higher valuation",
+    "title": "Send one combined response to the adjuster",
     "list": [
-      "Send the detailed reconsideration email below. It includes three local automatic sedans, a same-trim example within the proposed 125-mile inland radius, a pricing guide and an auction-history question.",
-      "Request an itemized revised valuation, rental extension, and confirmation of retention terms. Do not accept the settlement yet.",
+      "Send one email using the copy button below. It requests reconsideration of the valuation, the holiday-season rental extension, and confirmation of vehicle-retention terms. Do not send a separate rental email.",
+      "The email includes three local automatic sedans, a same-trim example within the proposed 125-mile inland radius, a pricing guide, and an auction-history question. Do not accept the settlement yet.",
       "Listings checked December 22, 2026; distances are approximate straight-line distances from Brigantine; prices and availability can change."
     ],
     "say": "Hi,\n\nThank you for sending the valuation report and settlement options. Before making a decision, I would like to request a thorough review of the actual cash value[[ of {acvAmount} before tax]] for my 2011 Ford Fiesta SEL automatic sedan, with 158,324 miles.\n\nThe valuation uses three hatchbacks and two manual-transmission vehicles. One comparable has only 74,752 miles. Body style, transmission, trim and mileage can all affect value, so I would appreciate a recalculation using comparable automatic sedans and an itemized explanation of the adjustments. Please also explain the condition deduction[[ of {conditionAdjustment} from the {baseAmount} base value]] and what specific condition findings support it.\n\nI found three advertised automatic sedans within approximately 75 straight-line miles of Brigantine, NJ:\n\n• 2011 Ford Fiesta SE automatic sedan, 143,077 miles, advertised at $6,395 in Sicklerville, NJ (about 40 miles away). Same model year and body style, lower trim and fewer miles. This is a relatively high asking price, not a sale price.\nhttps://www.autostoday.com/car/2011-ford-fiesta-se-sicklerville-nj-3fadp4bj2bm223298\n\n• 2012 Ford Fiesta SE automatic sedan, 109,369 miles, advertised at $5,484 in Brick, NJ (about 47 miles away). One year newer, lower trim and substantially fewer miles.\nhttps://www.shoreautoworldnj.com/Inventory/Details/a8fd037c-abe8-422f-bd68-4af88acf910f\n\n• 2015 Ford Fiesta SE automatic sedan, 144,672 miles, advertised at $4,995 in Upper Darby, PA (about 62 miles away). Four years newer and lower trim, with somewhat fewer miles.\nhttps://app.oav.io/listings/3FADP4BJ6FM173074\n\nThe three local listings are all SE rather than SEL trim; I understand their asking prices need meaningful adjustment for age, mileage, trim and condition. Given our coastal location, a substantial portion of a 75-mile search radius is Atlantic Ocean rather than an actual vehicle market, and residents of shore communities may travel farther inland to find a suitable replacement. I would therefore like to request widening the inland search radius to 125 miles to identify more substantially similar automatic sedans. For example, I found this closer trim match within the proposed expanded radius:\n\n• 2012 Ford Fiesta SEL automatic sedan, approximately 98,000 miles, advertised at $5,149 cash on the dealer’s direct vehicle page in Bethlehem, PA (about 100 straight-line miles away). Same trim, transmission and body style, one model year newer and significantly fewer miles; an appropriate mileage adjustment is essential. Advertised pricing may change.\nhttps://www.knsautosales.com/details/used-2012-ford-fiesta/119260823\n\nPlease include the appropriate mileage, model year and condition adjustments when evaluating this and any other eligible comparables.\n\n• J.D. Power lists a general average dealer purchase price of $3,950 for a 2011 Ford Fiesta SEL 4-door sedan, with a range of $3,735–$4,250. This is not adjusted for my exact mileage or ZIP code.\nhttps://www.jdpower.com/cars/2011/ford/fiesta/sedan-4d-sel\n\nI also found an auction record dated April 27, 2026, showing front-end damage for the VIN listed as comparable #2 in the appraisal. I understand this does not establish its current condition or title status. Please confirm whether the prior damage was considered and whether that vehicle is an appropriate comparable.\nhttps://bid.cars/en/lot/0-44872437/2011-Ford-Fiesta-3FADP4FJ7BM178224\n\nI recognize that these are asking prices or a general pricing reference, not completed transactions, and that age, mileage and condition must be accounted for. Together, however, they support revisiting the valuation. Please run comparable automatic sedans from the appropriate regional market and valuation date, and confirm the radius and method used. New Jersey DOBI’s total-loss guidance describes substantially similar vehicles and itemized valuation adjustments, which is why I am requesting this review.\nhttps://www.nj.gov/dobi/ins_ombudsman/wysk2.htm\n\n[[I am requesting {counterAmount} before applicable sales tax. ]]Please send me an updated itemized valuation and settlement calculation, including the supporting comparables.\n\nI would also appreciate an extension of my rental[[ through {rentalRequest}]]. With the current rental end date[[ of {rentalEnd}]] falling during the Christmas and New Year holiday period, dealership and business hours may be limited, making it more difficult to complete the valuation review and find suitable replacement transportation. The additional two weeks would give me a reasonable opportunity to do so. Please confirm in writing whether this extension can be approved. Separately, if I elect to retain the vehicle, please confirm the salvage deduction[[ of {salvageDeduction}]], what the revised retained-vehicle payout would be, and the title, pickup and payment process for both options. I own the vehicle outright and have the title.\n\nThank you for taking another look. I look forward to your written response before making a settlement decision.",
     "why": "An opening request is not a guaranteed value.",
     "save": [
-      "acvAmount","baseAmount","conditionAdjustment","counterAmount","rentalRequest","salvageDeduction"
+      "acvAmount",
+      "baseAmount",
+      "conditionAdjustment",
+      "counterAmount",
+      "rentalRequest",
+      "salvageDeduction"
     ],
     "callKey": "adjPhone"
   },
   {
-    "id": "rentalextend",
-    "when": "URGENT · in parallel",
-    "title": "Request a rental extension",
+    "id": "rentalconfirmation",
+    "when": "URGENT · await approval",
+    "title": "Track written rental-extension decision",
     "list": [
-      "Request additional rental time before the authorized end date, while valuation and replacement transport are pending.",
-      "Confirm in writing if the request is granted."
+      "The rental extension was requested in the consolidated reconsideration email. No separate email is needed.",
+      "When the adjuster responds, confirm the approved return date and daily limit in writing. Do not assume the extension is approved; return at the existing deadline if no extension is confirmed."
     ],
-    "say": "Hi, could you please extend my rental coverage[[ through {rentalRequest}]]? With my current rental ending[[ on {rentalEnd}]] during the Christmas and New Year holiday period, dealership and business hours may be limited as I review the valuation and look for suitable replacement transportation. The additional two weeks would give me time to do both. Please confirm in writing whether the extension can be approved, the authorized return date and daily limit. Thank you.",
-    "why": "Requesting an extension does not authorize charges.",
+    "why": "An extension is not yet approved.",
     "save": [
-      "rentalRequest",
+      "rentalEnd",
       "rentalLimit"
-    ],
-    "callKey": "adjPhone"
+    ]
   },
   {
     "id": "titlecopy",
@@ -391,19 +394,6 @@ const STEPS=[
     "link": [
       "NJ MVC salvage/rebuilt vehicle guidance",
       "https://www.nj.gov/mvc/vehicles/salvage.htm"
-    ]
-  },
-  {
-    "id": "rentalconfirmation",
-    "when": "Await approval",
-    "title": "Get written rental extension decision",
-    "list": [
-      "Get written confirmation of a new return date and daily limit, or return at the current deadline."
-    ],
-    "why": "An extension is not yet approved.",
-    "save": [
-      "rentalEnd",
-      "rentalLimit"
     ]
   },
   {
@@ -523,6 +513,7 @@ const STEPS=[
     "callKey": "adjPhone"
   }
 ];
+if(!S.combinedResponseUpdateDec22){const previousIds=["reportpage2","theirins","rentalapproved","pdasubmitted","pdaassigned","appraisal","rentalterms","inspectioncomplete","estimateback","decision","settlement","titleheld","counter","rentalextend","titlecopy","retainquotes","repaircheck","rentalconfirmation","revisedoffer","election","vehiclepickup","payment","myins","police","camera","liabilitywritten"];let previous=previousIds[S.pos];if(previous==="rentalextend")previous="counter";const mapped=STEPS.findIndex(x=>x.id===previous);if(mapped>=0)S.pos=mapped;S.combinedResponseUpdateDec22=true;save();}
 const HELP=[
  {t:"They said no", first:true,
   d:"Insurance companies often get it wrong the first time. You don't have to argue. Just say this, then send the email below with your photos (tap Photos to get them).",
@@ -551,10 +542,10 @@ function updateBar(){ const n=STEPS.filter(s=>S.done[s.id]).length; $("#barFill"
 function nextOpen(from){ for(let i=1;i<=STEPS.length;i++){ const j=(from+i)%STEPS.length; if(!S.done[STEPS[j].id]) return j; } return -1; }
 
 const REPORT_CARD="<div class=\"card\"><span class=\"stage-label\">Police report update · December 15, 2026</span><h2>Good news: the report supports your account</h2><p><b>Report:</b> 2026098449 · Page 2 of 2<br><b>Officer:</b> Ivaylo Penchev</p><p>Vehicle 1 attempted a right turn on red without coming to a complete stop. You are vehicle 2, turning left. The report describes vehicle 2 sideswiping vehicle 1 during the turns.</p><details><summary>Read the officer’s narrative</summary><p>V1 was traveling southbound on Albany Ave. V1 attempted to make a right turn on red after not coming to a complete stop at the intersection.</p><p>V2 is traveling east bound on Ventnor Ave. V2 makes a left turn north on Albany Ave.</p><p>As V1 begins to turn right without coming to a complete stop at the intersection, V2 is in the process of turning and sideswipes V1.</p></details><p class=\"muted\">The green arrow is your reported account; page 2 does not confirm it. Insurance fault is not yet established. Verify the crash date and citations against page 1 before sending correspondence.</p></div>";
-function claimCard(){const rows=[["Original vehicle value (pre-tax)","acvAmount"],["Offer if surrendered","offerAmount"],["Offer if retained","retainAmount"],["Retention deduction","salvageDeduction"],["Repair estimate","repairEstimate"],["Counteroffer draft (pre-tax)","counterAmount"],["Rental end date","rentalEnd"],["Requested extension","rentalRequest"],["Possible repair budget (unverified)","repairBudget"]].filter(([,k])=>v(k));return `<div class="card"><span class="stage-label">Latest update</span><h2>Total loss declared · written offer received</h2><p>Next: request a higher valuation and a rental extension. Compare surrender, retain-and-scrap, or professionally assessed safe repair before accepting.</p>${rows.length?`<table>${rows.map(([l,k])=>`<tr><td>${esc(l)}</td><td class="n">${esc(v(k))}</td></tr>`).join("")}</table>`:""}<p class="muted">Counteroffer, extension, retention election, payment and removal all remain unconfirmed. Any entered figures stay in your browser.</p></div>`;}
+function claimCard(){const rows=[["Original vehicle value (pre-tax)","acvAmount"],["Offer if surrendered","offerAmount"],["Offer if retained","retainAmount"],["Retention deduction","salvageDeduction"],["Repair estimate","repairEstimate"],["Counteroffer draft (pre-tax)","counterAmount"],["Rental end date","rentalEnd"],["Requested extension","rentalRequest"],["Possible repair budget (unverified)","repairBudget"]].filter(([,k])=>v(k));return `<div class="card"><span class="stage-label">Latest update</span><h2>Total loss declared · written offer received</h2><p>Next: send one combined response asking for a higher valuation and rental extension. Compare surrender, retain-and-scrap, or professionally assessed safe repair before accepting.</p>${rows.length?`<table>${rows.map(([l,k])=>`<tr><td>${esc(l)}</td><td class="n">${esc(v(k))}</td></tr>`).join("")}</table>`:""}<p class="muted">Counteroffer, extension, retention election, payment and removal all remain unconfirmed. Any entered figures stay in your browser.</p></div>`;}
 function stepList(current=-1){const pending=STEPS.map((x,i)=>({x,i})).filter(({x})=>!S.done[x.id]);return pending.length?`<div class="upnext"><div class="t">Remaining steps (${pending.length})</div>${pending.map(({x,i},n)=>i===current?`<div class="up cur"><span>${n+1}</span><b class="step-title">${esc(x.title)}</b><em>You are here</em></div>`:`<button type="button" class="up" data-go="${i}"><span>${n+1}</span><b class="step-title">${esc(x.title)}</b><em>${esc(x.when)}</em></button>`).join("")}</div>`:"";}
 function completedArchive(){const done=STEPS.filter(x=>S.done[x.id]);return `<details class="card"><summary>Completed steps (${done.length})</summary><div class="upnext">${done.map(x=>`<details class="up ok"><summary><b>✓ ${esc(x.title)}</b> <strong class="done-stamp">DONE</strong></summary><ul>${x.list.map(y=>`<li>${esc(y)}</li>`).join("")}</ul></details>`).join("")}</div></details>`;}
-function urgentRental(current){const i=STEPS.findIndex(x=>x.id==="rentalextend");if(i<0||current===i||S.done.rentalextend)return "";return `<div class="card rental-priority"><span class="stage-label">Also urgent · do in parallel</span><h2>Request rental extension</h2><p>Ask for extra time while the valuation is reviewed and replacement transportation is arranged.</p><button type="button" class="primary big" data-go="${i}">Open rental extension script</button></div>`;}
+function urgentRental(current){const sent=!!S.done.counter;const id=sent?"rentalconfirmation":"counter";const i=STEPS.findIndex(x=>x.id===id);if(i<0||current===i||S.done[id])return "";return `<div class="card rental-priority"><span class="stage-label">${sent?"Urgent · await written approval":"Urgent · one combined response"}</span><h2>${sent?"Track the rental extension":"Send one email to the adjuster"}</h2><p>${sent?"The rental-extension request is in the email you sent. Wait for written approval and the authorized return date. Do not send a duplicate request.":"The rental extension is included in the same reconsideration email. No separate rental email is needed."}</p><button type="button" class="primary big" data-go="${i}">${sent?"Track rental decision":"Open combined response"}</button></div>`;}
 
 function render(){
   updateBar(); const app=$("#app"); window.scrollTo({top:0});
@@ -585,7 +576,7 @@ function render(){
    <div class="row"><span class="stepn" style="flex:1">Current action · ${STEPS.filter(x=>!S.done[x.id]).length} remaining</span><span class="when">${esc(s.when)}</span></div>
    <h1>${esc(s.title)}</h1>
    <ol class="biglist">${s.list.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`;
-  if(s.say) h+=`<button type="button" class="primary big" id="cp">${s.id==="counter"?"Copy complete reconsideration email":"Copy the words"}</button><div class="script"><pre class="say" id="say">${scriptHTML(fillT(s.say))}</pre></div>`;
+  if(s.say) h+=`<button type="button" class="primary big" id="cp">${s.id==="counter"?"Copy complete combined email":"Copy the words"}</button><div class="script"><pre class="say" id="say">${scriptHTML(fillT(s.say))}</pre></div>`;
   h+=`<div class="acts">`;
   if(s.call) h+=`<a class="btn primary" href="tel:${s.call[1]}">Call ${esc(s.call[0])}&nbsp;<span style="white-space:nowrap">${esc(s.call[2])}</span></a>`;
   if(s.callKey&&v(s.callKey)) h+=`<a class="btn primary" href="tel:${esc(v(s.callKey).replace(/[^0-9+]/g,""))}">Call ${esc(v(s.callKey))}</a>`;
