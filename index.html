@@ -114,7 +114,7 @@ details[open] summary{margin-bottom:10px}
 .pgrid a{display:flex;flex-direction:column;gap:4px;color:var(--ink);text-decoration:none;font-size:.85rem;min-width:0}
 .pgrid img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;display:block}
 .homebtn{font-family:var(--display);font-weight:800;font-size:1.05rem;color:var(--ink);padding-left:0}
-.upnext{display:flex;flex-direction:column;gap:6px;padding-top:4px}
+.rental-priority{border-color:var(--accent);background:var(--accent-soft)}.upnext details.up{display:block;white-space:normal}.upnext details.up summary{cursor:pointer;line-height:1.5}.upnext details.up ul{margin-bottom:0;padding-left:1.1rem}.upnext{display:flex;flex-direction:column;gap:6px;padding-top:4px}
 .upnext .t{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
 .up{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-weight:600;font-size:1rem}
 .up span{flex:none;width:1.8em;height:1.8em;border-radius:99px;display:inline-flex;align-items:center;justify-content:center;background:var(--accent-soft);color:var(--accent);font-size:.85rem}
@@ -552,7 +552,10 @@ function nextOpen(from){ for(let i=1;i<=STEPS.length;i++){ const j=(from+i)%STEP
 
 const REPORT_CARD="<div class=\"card\"><span class=\"stage-label\">Police report update · December 15, 2026</span><h2>Good news: the report supports your account</h2><p><b>Report:</b> 2026098449 · Page 2 of 2<br><b>Officer:</b> Ivaylo Penchev</p><p>Vehicle 1 attempted a right turn on red without coming to a complete stop. You are vehicle 2, turning left. The report describes vehicle 2 sideswiping vehicle 1 during the turns.</p><details><summary>Read the officer’s narrative</summary><p>V1 was traveling southbound on Albany Ave. V1 attempted to make a right turn on red after not coming to a complete stop at the intersection.</p><p>V2 is traveling east bound on Ventnor Ave. V2 makes a left turn north on Albany Ave.</p><p>As V1 begins to turn right without coming to a complete stop at the intersection, V2 is in the process of turning and sideswipes V1.</p></details><p class=\"muted\">The green arrow is your reported account; page 2 does not confirm it. Insurance fault is not yet established. Verify the crash date and citations against page 1 before sending correspondence.</p></div>";
 function claimCard(){const rows=[["Original vehicle value (pre-tax)","acvAmount"],["Offer if surrendered","offerAmount"],["Offer if retained","retainAmount"],["Retention deduction","salvageDeduction"],["Repair estimate","repairEstimate"],["Counteroffer draft (pre-tax)","counterAmount"],["Rental end date","rentalEnd"],["Requested extension","rentalRequest"],["Possible repair budget (unverified)","repairBudget"]].filter(([,k])=>v(k));return `<div class="card"><span class="stage-label">Latest update</span><h2>Total loss declared · written offer received</h2><p>Next: request a higher valuation and a rental extension. Compare surrender, retain-and-scrap, or professionally assessed safe repair before accepting.</p>${rows.length?`<table>${rows.map(([l,k])=>`<tr><td>${esc(l)}</td><td class="n">${esc(v(k))}</td></tr>`).join("")}</table>`:""}<p class="muted">Counteroffer, extension, retention election, payment and removal all remain unconfirmed. Any entered figures stay in your browser.</p></div>`;}
-function stepList(current=-1){return `<div class="upnext"><div class="t">All the steps · ${STEPS.filter(x=>S.done[x.id]).length} of ${STEPS.length} done</div>${STEPS.map((x,i)=>S.done[x.id]?`<div class="up ok"><span aria-hidden="true">✓</span><b class="step-title">${esc(x.title)}</b><strong class="done-stamp">DONE</strong></div>`:i===current?`<div class="up cur"><span>${i+1}</span><b class="step-title">${esc(x.title)}</b><em>${x.id==="appraisal"?"IN PROGRESS":"you are here"}</em></div>`:`<button type="button" class="up" data-go="${i}"><span>${i+1}</span><b class="step-title">${esc(x.title)}</b><em>${esc(x.when)}</em></button>`).join("")}</div>`;}
+function stepList(current=-1){const pending=STEPS.map((x,i)=>({x,i})).filter(({x})=>!S.done[x.id]);return pending.length?`<div class="upnext"><div class="t">Remaining steps (${pending.length})</div>${pending.map(({x,i},n)=>i===current?`<div class="up cur"><span>${n+1}</span><b class="step-title">${esc(x.title)}</b><em>You are here</em></div>`:`<button type="button" class="up" data-go="${i}"><span>${n+1}</span><b class="step-title">${esc(x.title)}</b><em>${esc(x.when)}</em></button>`).join("")}</div>`:"";}
+function completedArchive(){const done=STEPS.filter(x=>S.done[x.id]);return `<details class="card"><summary>Completed steps (${done.length})</summary><div class="upnext">${done.map(x=>`<details class="up ok"><summary><b>✓ ${esc(x.title)}</b> <strong class="done-stamp">DONE</strong></summary><ul>${x.list.map(y=>`<li>${esc(y)}</li>`).join("")}</ul></details>`).join("")}</div></details>`;}
+function urgentRental(current){const i=STEPS.findIndex(x=>x.id==="rentalextend");if(i<0||current===i||S.done.rentalextend)return "";return `<div class="card rental-priority"><span class="stage-label">Also urgent · do in parallel</span><h2>Request rental extension</h2><p>Ask for extra time while the valuation is reviewed and replacement transportation is arranged.</p><button type="button" class="primary big" data-go="${i}">Open rental extension script</button></div>`;}
+
 function render(){
   updateBar(); const app=$("#app"); window.scrollTo({top:0});
   if(view==="home"||(!S.started&&view==="step")){
@@ -562,33 +565,32 @@ function render(){
     <p>Take a breath. You don't have to figure this all out today, and you don't have to do it alone. I'm here to help.</p>
     <p class="sig">David</p></div>
     ${claimCard()}
-    ${REPORT_CARD}
+    <details><summary>Police report and evidence</summary>${REPORT_CARD}</details>
     <div class="hook">When you're ready: if you do this right, the other driver's insurance could pay to fix your car, even if it's only part of the cost.</div>
     <div class="card">
     <p>This shows you one step at a time. Most steps are one phone call, and the words are written for you.</p>
     <p>You don't need anything to start. I already have all the photos of both cars and a video of yours. They're saved here under <b>Photos</b>, so you never have to look for them.</p>
-    <button class="primary big done-btn" id="go" type="button">${S.started?"Go to my next step":"Start"}</button></div>`;
+    <button class="primary big done-btn" id="go" type="button">${S.started?"Go to my next step":"Start"}</button></div>${completedArchive()}`;
     $("#go").onclick=()=>{S.started=true;view="step";save();render();}; return;
   }
   if(view==="help") return renderHelp(app);
   if(view==="photos") return renderPhotos(app);
   if(STEPS.every(s=>S.done[s.id])){
-    app.innerHTML=`${REPORT_CARD}<div class="card"><div class="allset">You did it.</div><p>Every step is done. Keep the emails from the insurance company until you're paid.</p><button class="primary big" id="m" type="button">Email me everything</button><button type="button" id="again">Reset checklist</button></div>${stepList()}`;
+    app.innerHTML=`${REPORT_CARD}<div class="card"><div class="allset">You did it.</div><p>Every step is done. Keep the emails from the insurance company until you're paid.</p><button class="primary big" id="m" type="button">Email me everything</button><button type="button" id="again">Reset checklist</button></div>${stepList()}${completedArchive()}`;
     $("#m").onclick=emailMe; $("#again").onclick=()=>{if(!window.confirm("Reset all completed steps? Your saved claim information will remain."))return;S.pos=0; STEPS.forEach(s=>S.done[s.id]=CONFIRMED_DEC22.includes(s.id)); save(); render();}; return;
   }
   S.pos=Math.max(0,Math.min(STEPS.length-1,S.pos||0)); if(S.done[STEPS[S.pos].id]) S.pos=nextOpen(S.pos);
   const s=STEPS[S.pos];
   let h=`<div class="card">
-   <div class="row"><span class="stepn" style="flex:1">Step ${S.pos+1} of ${STEPS.length}</span><span class="when">${esc(s.when)}</span></div>
+   <div class="row"><span class="stepn" style="flex:1">Current action · ${STEPS.filter(x=>!S.done[x.id]).length} remaining</span><span class="when">${esc(s.when)}</span></div>
    <h1>${esc(s.title)}</h1>
    <ol class="biglist">${s.list.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`;
-  if(s.say) h+=`<div class="script"><pre class="say" id="say">${scriptHTML(fillT(s.say))}</pre></div>`;
+  if(s.say) h+=`<button type="button" class="primary big" id="cp">${s.id==="counter"?"Copy complete reconsideration email":"Copy the words"}</button><div class="script"><pre class="say" id="say">${scriptHTML(fillT(s.say))}</pre></div>`;
   h+=`<div class="acts">`;
   if(s.call) h+=`<a class="btn primary" href="tel:${s.call[1]}">Call ${esc(s.call[0])}&nbsp;<span style="white-space:nowrap">${esc(s.call[2])}</span></a>`;
   if(s.callKey&&v(s.callKey)) h+=`<a class="btn primary" href="tel:${esc(v(s.callKey).replace(/[^0-9+]/g,""))}">Call ${esc(v(s.callKey))}</a>`;
   if(s.mailMe) h+=`<button type="button" class="primary" id="mm">Email me</button>`;
   if(s.mail) h+=`<button type="button" class="primary" id="mailBtn">Open the email, ready to send</button>`;
-  if(s.say) h+=`<button type="button" id="cp">${s.id==="counter"?"Copy complete reconsideration email":"Copy the words"}</button>`;
   h+=`</div>`;
   if(s.id==="appraisal"||s.id==="inspectioncomplete"||s.id==="estimateback"){h+=`<details><summary>PDA status and private tracker link</summary><div class="why"><b>Alacrity Solutions · PDA status as of Dec 16</b>Assignment: ${esc(v("assignment"))}<br>Claim: ${esc(v("otherClaim"))}<br>✓ New Claim Submitted (12/16/2026)<br>✓ Appraiser Assigned<br>○ Damage Inspection Appointment<br>○ Appraiser on the way<br>○ Appraiser on-site<br>○ Inspection Complete, Finishing Paperwork<br>○ Completed estimate documents returned to claim representative</div><div class="fields"><label class="f">Your private PDA tracker link<input id="trackerLink" type="url" value="${esc(v("trackerUrl"))}" placeholder="Paste the link from PDA"></label><button type="button" id="openTracker">Open my appraisal tracker</button></div><p class="muted">This link stays in your browser. Do not share it publicly.</p></details>`;}
   if(s.extra) h+=`<p class="muted">${esc(s.extra)}</p>`;
@@ -597,9 +599,8 @@ function render(){
   if(s.save) h+=`<details><summary>${s.id==="camera"?"Know the time? Add it here (you don't have to)":"Got a number? Save it here (you don't have to)"}</summary><div class="fields">${s.save.map(k=>`<label class="f">${esc(INFO[k])}<input data-k="${k}" id="f_${k}" value="${esc(v(k))}"></label>`).join("")}</div></details>`;
   h+=`<button type="button" class="primary big done-btn" id="done">${esc(s.doneLabel||"Done")} ✓</button>
    ${s.noLater?"":`<button type="button" class="notyet" id="later">${esc(s.notYet||"Not now")}</button>`}</div>`;
-  h+=`<div class="card"><h2>Also do today</h2><p>Request a rental extension and written approval promptly. Compare firm scrap quotes and safe repair options. Own-insurer notification and final liability remain unconfirmed.</p></div>`;
   h+=stepList(S.pos);
-  app.innerHTML=claimCard()+h+`<details><summary>Police report and evidence</summary>${REPORT_CARD}</details>`;
+  app.innerHTML=urgentRental(S.pos)+h+claimCard()+`<details><summary>Police report and evidence</summary>${REPORT_CARD}</details>`+completedArchive();
   app.querySelectorAll("input[data-k]").forEach(i=>i.oninput=()=>{S.info[i.dataset.k]=i.value;save(); if(s.say) $("#say").innerHTML=scriptHTML(fillT(s.say));});
   if($("#trackerLink")) $("#trackerLink").oninput=()=>{S.info.trackerUrl=$("#trackerLink").value;save();};
   if($("#openTracker")) $("#openTracker").onclick=()=>{try{const u=new URL(v("trackerUrl"));if(u.protocol!=="https:"||u.hostname!=="newclaim.pdacorporation.com")throw Error();window.open(u.href,"_blank","noopener,noreferrer");}catch(e){toast("Paste your PDA tracker link first");}};
