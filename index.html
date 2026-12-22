@@ -545,7 +545,7 @@ const REPORT_CARD="<div class=\"card\"><span class=\"stage-label\">Police report
 function claimCard(){const rows=[["Original vehicle value (pre-tax)","acvAmount"],["Offer if surrendered","offerAmount"],["Offer if retained","retainAmount"],["Retention deduction","salvageDeduction"],["Repair estimate","repairEstimate"],["Counteroffer draft (pre-tax)","counterAmount"],["Rental end date","rentalEnd"],["Requested extension","rentalRequest"],["Possible repair budget (unverified)","repairBudget"]].filter(([,k])=>v(k));return `<div class="card"><span class="stage-label">Latest update</span><h2>Total loss declared · written offer received</h2><p>${S.done.counter?"Response sent. Wait for written rental approval and the revised offer.":"Next: ask for a higher settlement and rental extension."} Compare surrender, retain-and-scrap, or professionally assessed safe repair before accepting.</p>${rows.length?`<table>${rows.map(([l,k])=>`<tr><td>${esc(l)}</td><td class="n">${esc(v(k))}</td></tr>`).join("")}</table>`:""}<p class="muted">${S.done.counter?"Response sent.":"Response not yet sent."} Check the remaining steps for written decisions, payment and vehicle removal. Any entered figures stay in your browser.</p></div>`;}
 function stepList(current=-1){const pending=STEPS.map((x,i)=>({x,i})).filter(({x})=>!S.done[x.id]);return pending.length?`<div class="upnext"><div class="t">Remaining steps (${pending.length})</div>${pending.map(({x,i},n)=>i===current?`<div class="up cur"><span>${n+1}</span><b class="step-title">${esc(x.title)}</b><em>You are here</em></div>`:`<button type="button" class="up" data-go="${i}"><span>${n+1}</span><b class="step-title">${esc(x.title)}</b><em>${esc(x.when)}</em></button>`).join("")}</div>`:"";}
 function completedArchive(){const done=STEPS.filter(x=>S.done[x.id]);return `<details class="card"><summary>Completed steps (${done.length})</summary><div class="upnext">${done.map(x=>`<details class="up ok"><summary><b>✓ ${esc(x.title)}</b> <strong class="done-stamp">DONE</strong></summary><ul>${x.list.map(y=>`<li>${esc(y)}</li>`).join("")}</ul></details>`).join("")}</div></details>`;}
-function urgentRental(current){const sent=!!S.done.counter;const id=sent?"rentalconfirmation":"counter";const i=STEPS.findIndex(x=>x.id===id);if(i<0||current===i||S.done[id])return "";return `<div class="card rental-priority"><span class="stage-label">${sent?"Urgent · await written approval":"Urgent · reply to the adjuster"}</span><h2>${sent?"Track the rental extension":"Reply to the insurance adjuster"}</h2><p>${sent?"Wait for written approval and confirmation of the rental return date.":"Ask for a higher settlement and a rental extension."}</p><button type="button" class="primary big" data-go="${i}">${sent?"Check rental approval":"Open email"}</button></div>`;}
+function urgentRental(current){if(!S.done.counter||S.done.rentalconfirmation)return "";const i=STEPS.findIndex(x=>x.id==="rentalconfirmation");if(i<0||current===i)return "";return `<div class="card rental-priority"><h2>Confirm rental extension</h2><p>Wait for written approval and confirmation of the rental return date.</p><button type="button" class="primary big" data-go="${i}">Check rental approval</button></div>`;}
 
 function render(){
   updateBar(); const app=$("#app"); window.scrollTo({top:0});
@@ -572,11 +572,15 @@ function render(){
   }
   S.pos=Math.max(0,Math.min(STEPS.length-1,S.pos||0)); if(S.done[STEPS[S.pos].id]) S.pos=nextOpen(S.pos);
   const s=STEPS[S.pos];
-  let h=`<div class="card">
+  let h="";
+  if(s.id==="counter"){
+    h=`<div class="card"><h1>Reply to the insurance adjuster</h1><p>Copy the email, paste it into your reply, and send it.</p><button type="button" class="primary big" id="cp">Copy email</button><button type="button" class="big done-btn" id="done">Mark as sent ✓</button><details><summary>Preview email</summary><div class="script"><pre class="say" id="say">${scriptHTML(fillT(s.say))}</pre></div></details></div>`;
+  }else{
+  h=`<div class="card">
    <div class="row"><span class="stepn" style="flex:1">Current action · ${STEPS.filter(x=>!S.done[x.id]).length} remaining</span><span class="when">${esc(s.when)}</span></div>
-   <h1>${esc(s.title)}</h1>
+   <h1>${esc(s.title)}</h1>${s.id==="rentalconfirmation"?`<p>Current rental return date: <b>${esc(v("rentalEnd")||"check your rental agreement")}</b>. Requested date: <b>${esc(v("rentalRequest")||"not recorded")}</b>.</p>`:""}
    <ol class="biglist">${s.list.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`;
-  if(s.say) h+=`<button type="button" class="primary big" id="cp">${s.id==="counter"?"Copy email":"Copy the words"}</button><div class="script"><pre class="say" id="say">${scriptHTML(fillT(s.say))}</pre></div>`;
+  if(s.say) h+=`<button type="button" class="primary big" id="cp">Copy the words</button><div class="script"><pre class="say" id="say">${scriptHTML(fillT(s.say))}</pre></div>`;
   h+=`<div class="acts">`;
   if(s.call) h+=`<a class="btn primary" href="tel:${s.call[1]}">Call ${esc(s.call[0])}&nbsp;<span style="white-space:nowrap">${esc(s.call[2])}</span></a>`;
   if(s.callKey&&v(s.callKey)) h+=`<a class="btn primary" href="tel:${esc(v(s.callKey).replace(/[^0-9+]/g,""))}">Call ${esc(v(s.callKey))}</a>`;
@@ -590,16 +594,17 @@ function render(){
   if(s.save) h+=`<details><summary>${s.id==="camera"?"Know the time? Add it here (you don't have to)":"Got a number? Save it here (you don't have to)"}</summary><div class="fields">${s.save.map(k=>`<label class="f">${esc(INFO[k])}<input data-k="${k}" id="f_${k}" value="${esc(v(k))}"></label>`).join("")}</div></details>`;
   h+=`<button type="button" class="primary big done-btn" id="done">${esc(s.doneLabel||"Done")} ✓</button>
    ${s.noLater?"":`<button type="button" class="notyet" id="later">${esc(s.notYet||"Not now")}</button>`}</div>`;
-  h+=stepList(S.pos);
-  app.innerHTML=urgentRental(S.pos)+h+claimCard()+`<details><summary>Police report and evidence</summary>${REPORT_CARD}</details>`+completedArchive();
+  }
+  h+=`<details id="nextSteps" class="card"><summary>Next steps (${STEPS.filter(x=>!S.done[x.id]).length})</summary>${stepList(S.pos)}</details>`;
+  app.innerHTML=urgentRental(S.pos)+h+`<details class="card"><summary>Settlement details</summary>${claimCard()}${s.id==="counter"?`<details><summary>Edit saved amounts</summary><div class="fields">${s.save.map(k=>`<label class="f">${esc(INFO[k])}<input data-k="${k}" id="f_${k}" value="${esc(v(k))}"></label>`).join("")}</div></details>`:""}</details><details class="card"><summary>Police report and evidence</summary>${REPORT_CARD}</details>`+completedArchive();
   app.querySelectorAll("input[data-k]").forEach(i=>i.oninput=()=>{S.info[i.dataset.k]=i.value;save(); if(s.say) $("#say").innerHTML=scriptHTML(fillT(s.say));});
   if($("#trackerLink")) $("#trackerLink").oninput=()=>{S.info.trackerUrl=$("#trackerLink").value;save();};
   if($("#openTracker")) $("#openTracker").onclick=()=>{try{const u=new URL(v("trackerUrl"));if(u.protocol!=="https:"||u.hostname!=="newclaim.pdacorporation.com")throw Error();window.open(u.href,"_blank","noopener,noreferrer");}catch(e){toast("Paste your PDA tracker link first");}};
   if($("#cp")) $("#cp").onclick=()=>copyText(fillT(s.say));
   if($("#mm")) $("#mm").onclick=emailMe;
   if($("#mailBtn")) $("#mailBtn").onclick=()=>go(mailto(s.id==="reportfollowup"?v("adjEmail"):"",s.mail.subject,fillT(s.mail.body)));
-  $("#done").onclick=()=>{S.done[s.id]=true; toast("Nice. One less thing."); const n=nextOpen(S.pos); if(n>=0) S.pos=n; save(); setTimeout(render,500);};
-  if($("#later")) $("#later").onclick=()=>{toast("That's okay. Here's what's coming up."); const u=$(".upnext"); if(u) u.scrollIntoView({behavior:"smooth",block:"center"});};
+  $("#done").onclick=()=>{S.done[s.id]=true; toast(s.id==="counter"?"Response marked as sent":"Nice. One less thing."); const n=nextOpen(S.pos); if(n>=0) S.pos=n; save(); setTimeout(render,500);};
+  if($("#later")) $("#later").onclick=()=>{toast("That's okay. Here's what's coming up."); const u=$("#nextSteps"); if(u){u.open=true;u.scrollIntoView({behavior:"smooth",block:"center"});}};
   app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{S.pos=+b.dataset.go;save();render();});
 }
 const PHOTOS=[["fiesta-1.jpg","Your car: driver's side doors"],["fiesta-2.jpg","Your car: broken window and mirror"],["fiesta-3.jpg","Your car: front fender not damaged"],["colorado-1.jpg","Their truck: front"],["colorado-2.jpg","Their truck: front corner"],["colorado-3.jpg","Their truck: passenger side corner"],["colorado-4.jpg","Their truck: fender pushed back"]];
