@@ -66,7 +66,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:.9rem;font-weight:6
 input,textarea,select{font:inherit;font-weight:400;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
 textarea{min-height:90px;resize:vertical}
 .check{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;border:2px solid var(--line);cursor:pointer;font-weight:600}
-.check input{width:26px;height:26px;accent-color:var(--done);flex:none}
+.progress-sharing{padding:12px 16px}.progress-sharing small{display:block;font-weight:400;color:var(--muted);line-height:1.4}.progress-sharing .check{font-size:.95rem;align-items:flex-start;margin:0}.check input{width:26px;height:26px;accent-color:var(--done);flex:none}
 .check.on{border-color:var(--done);background:var(--done-soft)}
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .dots{display:flex;gap:6px;flex-wrap:wrap}
@@ -154,7 +154,13 @@ if(!S.cleanNextDec16){if(S.done.appraisal){S.done.inspectioncomplete=true;S.done
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 const CONFIRMED_DEC22=["reportpage2","theirins","rentalapproved","pdasubmitted","pdaassigned","appraisal","rentalterms","inspectioncomplete","estimateback","decision","settlement","titleheld"];
 if(!S.totalLossUpdateDec22){S.done={...S.done};CONFIRMED_DEC22.forEach(id=>S.done[id]=true);S.totalLossUpdateDec22=true;S.started=true;S.pos=12;save();}
-function importPrivatePlan(){try{const p=new URLSearchParams(location.hash.slice(1));if(p.get("claim-plan")!=="1")return false;for(const k of ["offerAmount","acvAmount","baseAmount","conditionAdjustment","retainAmount","salvageDeduction","repairEstimate","counterAmount","rentalEnd","rentalRequest","repairBudget"]){const x=p.get(k);if(x!==null&&x.length<=40)S.info[k]=x;}save();history.replaceState(null,"",location.pathname+location.search);return true;}catch(e){return false;}}
+const SHARE_KEY="ah-progress-key",SHARE_CONSENT="ah-progress-consent";let alertOwner=true,alertKey="",alertOpted=false,alertOpened=false;
+try{const q=new URLSearchParams(location.search);if(q.has("me"))localStorage.setItem("ah-owner","1");alertOwner=!!localStorage.getItem("ah-owner");alertKey=localStorage.getItem(SHARE_KEY)||"";alertOpted=!!alertKey&&localStorage.getItem(SHARE_CONSENT)==="yes";}catch(e){}
+function importAlertKey(p){const k=p.get("alertKey");if(k===null||alertOwner||!/^[A-Za-z0-9_-]{16,256}$/.test(k))return;try{if(k!==alertKey){localStorage.removeItem(SHARE_CONSENT);alertOpted=false;alertOpened=false;}localStorage.setItem(SHARE_KEY,k);alertKey=k;}catch(e){alertOpted=false;alertKey="";}}
+function sendProgress(event){if(alertOwner||!alertOpted||!alertKey||!["opened","reply_sent","step_completed"].includes(event))return;if(event==="opened"){if(alertOpened)return;alertOpened=true;}try{fetch("https://accident-helper-alerts.marios-world-free-push.workers.dev/notify",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+alertKey},body:JSON.stringify({event}),credentials:"omit",referrerPolicy:"no-referrer",keepalive:true}).catch(()=>{});}catch(e){}}
+function shareControl(){if(alertOwner||!alertKey)return "";return `<div class="card progress-sharing"><label class="check"><input type="checkbox" id="shareProgress" ${alertOpted?"checked":""}><span>Share progress with David <small>(sends an alert when you open this tracker or mark a step complete).</small></span></label></div>`;}
+function wireSharing(){const box=$("#shareProgress");if(!box)return;box.onchange=()=>{try{if(box.checked){localStorage.setItem(SHARE_CONSENT,"yes");alertOpted=true;sendProgress("opened");}else{localStorage.removeItem(SHARE_CONSENT);alertOpted=false;}}catch(e){alertOpted=false;box.checked=false;}};}
+function importPrivatePlan(){try{const p=new URLSearchParams(location.hash.slice(1));if(p.get("claim-plan")!=="1"&&!p.has("alertKey"))return false;importAlertKey(p);for(const k of ["offerAmount","acvAmount","baseAmount","conditionAdjustment","retainAmount","salvageDeduction","repairEstimate","counterAmount","rentalEnd","rentalRequest","repairBudget"]){const x=p.get(k);if(x!==null&&x.length<=40)S.info[k]=x;}save();history.replaceState(null,"",location.pathname+location.search);return true;}catch(e){return false;}}
 importPrivatePlan();
 const v=k=>(S.info[k]||({policeReport:"2026098449",otherClaim:"000531-116042-AD-01",assignment:"523-612-0028"}[k]||"")).trim();
 const $=s=>document.querySelector(s);
@@ -562,14 +568,14 @@ function render(){
     <div class="card">
     <p>This shows you one step at a time. Most steps are one phone call, and the words are written for you.</p>
     <p>You don't need anything to start. I already have all the photos of both cars and a video of yours. They're saved here under <b>Photos</b>, so you never have to look for them.</p>
-    <button class="primary big done-btn" id="go" type="button">${S.started?"Go to my next step":"Start"}</button></div>${completedArchive()}`;
-    $("#go").onclick=()=>{S.started=true;view="step";save();render();}; return;
+    <button class="primary big done-btn" id="go" type="button">${S.started?"Go to my next step":"Start"}</button></div>${completedArchive()}${shareControl()}`;
+    wireSharing(); $("#go").onclick=()=>{S.started=true;view="step";save();render();}; return;
   }
   if(view==="help") return renderHelp(app);
   if(view==="photos") return renderPhotos(app);
   if(STEPS.every(s=>S.done[s.id])){
-    app.innerHTML=`${REPORT_CARD}<div class="card"><div class="allset">You did it.</div><p>Every step is done. Keep the emails from the insurance company until you're paid.</p><button class="primary big" id="m" type="button">Email me everything</button><button type="button" id="again">Reset checklist</button></div>${stepList()}${completedArchive()}`;
-    $("#m").onclick=emailMe; $("#again").onclick=()=>{if(!window.confirm("Reset all completed steps? Your saved claim information will remain."))return;S.pos=0; STEPS.forEach(s=>S.done[s.id]=CONFIRMED_DEC22.includes(s.id)); save(); render();}; return;
+    app.innerHTML=`${REPORT_CARD}<div class="card"><div class="allset">You did it.</div><p>Every step is done. Keep the emails from the insurance company until you're paid.</p><button class="primary big" id="m" type="button">Email me everything</button><button type="button" id="again">Reset checklist</button></div>${stepList()}${completedArchive()}${shareControl()}`;
+    wireSharing(); $("#m").onclick=emailMe; $("#again").onclick=()=>{if(!window.confirm("Reset all completed steps? Your saved claim information will remain."))return;S.pos=0; STEPS.forEach(s=>S.done[s.id]=CONFIRMED_DEC22.includes(s.id)); save(); render();}; return;
   }
   S.pos=Math.max(0,Math.min(STEPS.length-1,S.pos||0)); if(S.done[STEPS[S.pos].id]) S.pos=nextOpen(S.pos);
   const s=STEPS[S.pos];
@@ -596,15 +602,17 @@ function render(){
   h+=`<button type="button" class="primary big done-btn" id="done">${esc(s.doneLabel||"Done")} ✓</button>
    ${s.noLater?"":`<button type="button" class="notyet" id="later">${esc(s.notYet||"Not now")}</button>`}</div>`;
   }
+  h+=shareControl();
   h+=`<details id="nextSteps" class="card"><summary>Next steps (${STEPS.filter(x=>!S.done[x.id]).length})</summary>${stepList(S.pos)}</details>`;
   app.innerHTML=urgentRental(S.pos)+h+`<details class="card"><summary>Settlement details</summary>${claimCard()}${S.done.counter?quickSummary():""}${s.id==="counter"?`<details><summary>Edit saved amounts</summary><div class="fields">${s.save.map(k=>`<label class="f">${esc(INFO[k])}<input data-k="${k}" id="f_${k}" value="${esc(v(k))}"></label>`).join("")}</div></details>`:""}</details><details class="card"><summary>Police report and evidence</summary>${REPORT_CARD}</details>`+completedArchive();
+  wireSharing();
   app.querySelectorAll("input[data-k]").forEach(i=>i.oninput=()=>{S.info[i.dataset.k]=i.value;save(); if(s.say) $("#say").innerHTML=scriptHTML(fillT(s.say));});
   if($("#trackerLink")) $("#trackerLink").oninput=()=>{S.info.trackerUrl=$("#trackerLink").value;save();};
   if($("#openTracker")) $("#openTracker").onclick=()=>{try{const u=new URL(v("trackerUrl"));if(u.protocol!=="https:"||u.hostname!=="newclaim.pdacorporation.com")throw Error();window.open(u.href,"_blank","noopener,noreferrer");}catch(e){toast("Paste your PDA tracker link first");}};
   if($("#cp")) $("#cp").onclick=()=>copyText(fillT(s.say));
   if($("#mm")) $("#mm").onclick=emailMe;
   if($("#mailBtn")) $("#mailBtn").onclick=()=>go(mailto(s.id==="reportfollowup"?v("adjEmail"):"",s.mail.subject,fillT(s.mail.body)));
-  $("#done").onclick=()=>{S.done[s.id]=true; toast(s.id==="counter"?"Response marked as sent":"Nice. One less thing."); const n=nextOpen(S.pos); if(n>=0) S.pos=n; save(); setTimeout(render,500);};
+  $("#done").onclick=()=>{if(S.done[s.id])return; S.done[s.id]=true; toast(s.id==="counter"?"Response marked as sent":"Nice. One less thing."); const n=nextOpen(S.pos); if(n>=0) S.pos=n; save(); sendProgress(s.id==="counter"?"reply_sent":"step_completed"); setTimeout(render,500);};
   if($("#later")) $("#later").onclick=()=>{toast("That's okay. Here's what's coming up."); const u=$("#nextSteps"); if(u){u.open=true;u.scrollIntoView({behavior:"smooth",block:"center"});}};
   app.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{S.pos=+b.dataset.go;save();render();});
 }
@@ -614,12 +622,14 @@ function renderPhotos(app){
   <p class="muted">All the accident photos and the video, in one place. Tap a photo to open it big, then press and hold to save or share it.</p>
   <div class="pgrid">${PHOTOS.map(([f,c])=>`<a href="photos/${f}" target="_blank" rel="noopener"><img src="photos/${f}" alt="${esc(c)}" loading="lazy"><span>${esc(c)}</span></a>`).join("")}</div>
   <div class="card"><h2>Video of your car</h2><video src="photos/fiesta-video.mp4" controls playsinline preload="metadata" style="width:100%;max-height:60vh;border-radius:12px;background:#000"></video></div>`;
+  app.innerHTML+=shareControl();wireSharing();
   $("#close").onclick=()=>{view="step";render();};
 }
 function renderHelp(app){
   app.innerHTML=`<div class="row"><h1 style="flex:1">If they give you a hard time</h1><button type="button" class="primary small" id="close">Back</button></div>
   ${HELP.map((x,i)=>`<div class="card helpcard"><h2>${esc(x.t)}</h2><p>${esc(x.d)}</p>${x.phone?`<div class="script"><div class="t">Say this</div><pre class="say">${esc(x.phone)}</pre></div>`:""}<div class="acts"><button type="button" class="primary" data-m="${i}">Open this email, ready to send</button><button type="button" data-c="${i}">Copy the email</button></div>${x.after?`<div class="why"><b>If they still say no</b>${esc(x.after)}</div>`:""}${x.link?`<p><a href="${x.link[1]}" target="_blank" rel="noopener">${esc(x.link[0])}</a></p>`:""}</div>`).join("")}
   <details><summary>Saved numbers and email</summary><div class="fields">${Object.entries(INFO).map(([k,l])=>`<label class="f">${esc(l)}<input data-k="${k}" id="h_${k}" value="${esc(v(k))}"></label>`).join("")}</div></details>`;
+  app.innerHTML+=shareControl();wireSharing();
   $("#close").onclick=()=>{view="step";render();};
   app.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{const x=HELP[+b.dataset.m]; go(mailto(v("adjEmail"),"My claim"+(v("otherClaim")?" "+v("otherClaim"):""),fillT(x.body)));});
   app.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>copyText(fillT(HELP[+b.dataset.c].body)));
@@ -629,43 +639,9 @@ $("#btnHome").onclick=()=>{view="home";render();};
 $("#btnPhotos").onclick=()=>{view=view==="photos"?"step":"photos";render();};
 $("#btnHelp").onclick=()=>{view=view==="help"?"step":"help";render();};
 $("#btnMail").onclick=emailMe;
-render();
-window.addEventListener("hashchange",()=>{if(importPrivatePlan())render();});
+render();sendProgress("opened");
+window.addEventListener("hashchange",()=>{if(importPrivatePlan()){render();sendProgress("opened");}});
 </script>
-<script>
-(function(){
-  var T="https://ntfy.sh/helper-c0b99a759ffd";
-  var NAMES=Object.fromEntries(STEPS.map((s,i)=>[s.id,(i+1)+". "+s.title]));
-  try{
-    if(location.search.indexOf("me")>-1){localStorage.setItem("ah-owner","1");return;}
-    if(localStorage.getItem("ah-owner"))return;
-  }catch(e){}
-  var sent={};
-  function ping(title,msg){
-    var k=title+"|"+msg; if(sent[k])return; sent[k]=1;
-    try{fetch(T,{method:"POST",body:msg,headers:{"Title":title,"Tags":"heart"}});}catch(e){}
-  }
-  function cur(){try{var st=STEPS[S.pos];return NAMES[st.id]||st.id;}catch(e){return "";}}
-  function where(){try{return view;}catch(e){return "";}}
-  ping("Accident Helper opened","Someone opened the site");
-  var orig=window.render;
-  if(typeof orig==="function"){
-    window.render=function(){
-      var r=orig.apply(this,arguments);
-      var w=where();
-      if(w==="step") ping("Accident Helper","Looking at "+cur());
-      else if(w==="photos") ping("Accident Helper","Opened the photos");
-      else if(w==="help") ping("Accident Helper","Opened 'If they give you a hard time'");
-      return r;
-    };
-  }
-  document.addEventListener("click",function(e){
-    var b=e.target&&e.target.closest&&e.target.closest("button,a"); if(!b)return;
-    var t=(b.textContent||"").replace(/\s+/g," ").trim().slice(0,60); if(!t)return;
-    var w=where(), c=(w==="step")?cur():w;
-    ping("Accident Helper","Tapped \u201c"+t+"\u201d"+(c?" on "+c:""));
-  },true);
-})();
-</script>
+
 </body>
 </html>
